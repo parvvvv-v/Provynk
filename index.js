@@ -80,7 +80,7 @@ exports.aiChat = onCall(
     const ref = db.collection("subscriptions").doc(uid);
     let allowFiles = false, usedFree = false, freeLeft;
     if (isFounder(req)) allowFiles = true;
-    else {
+    else try {
       await db.runTransaction(async tx => {
         const d = (await tx.get(ref)).data() || {};
         const now = Date.now();
@@ -91,6 +91,10 @@ exports.aiChat = onCall(
         tx.set(ref, { freeUsed: used + 1, updatedAt: TS.now() }, { merge: true });
         usedFree = true; freeLeft = FREE_LIMIT - used - 1;
       });
+    } catch (e) {
+      if (e instanceof HttpsError) throw e;
+      console.error("[E1] plan check failed", e);
+      throw new HttpsError("internal", "Could not check your plan (database error). [E1]");
     }
 
     /* 2) call the model */
@@ -98,17 +102,25 @@ exports.aiChat = onCall(
     const msgs = toAnthropic(messages, allowFiles);
     if (!msgs.length || msgs[msgs.length - 1].role !== "user") { await refund(); throw new HttpsError("invalid-argument", "Send a message first."); }
 
+    let apiKey;
+    try { apiKey = ANTHROPIC_API_KEY.value(); } catch (e) { console.error("[E8] secret unreadable", e); await refund(); throw new HttpsError("internal", "AI key is not configured on the server. [E8]"); }
+    if (!apiKey) { await refund(); throw new HttpsError("internal", "AI key is empty on the server. [E8]"); }
+
     const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 160000);
     try {
       const r = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST", signal: ctl.signal,
-        headers: { "content-type": "application/json", "x-api-key": ANTHROPIC_API_KEY.value(), "anthropic-version": "2023-06-01" },
+        headers: { "content-type": "application/json", "x-api-key": apiKey, "anthropic-version": "2023-06-01" },
         body: JSON.stringify({ model: MODEL, max_tokens: 4096, system: SYSTEM, messages: msgs })
       });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) {
         console.error("Anthropic API error", r.status, JSON.stringify(j).slice(0, 800));
         await refund();
+        const em = String(j && j.error && j.error.message || "");
+        if (r.status === 401 || r.status === 403) throw new HttpsError("internal", "The AI key was rejected by the AI service. [E2]");
+        if (r.status === 404) throw new HttpsError("internal", "The AI model name was not found. [E3]");
+        if (/credit|billing/i.test(em)) throw new HttpsError("internal", "The AI service account has no credit left. [E5]");
         if (r.status === 429) throw new HttpsError("resource-exhausted", "Provynk AI is busy. Please try again in a minute.");
         if (r.status === 413) throw new HttpsError("invalid-argument", "Your attachments are too large. Try fewer or smaller files.");
         if (r.status === 400) throw new HttpsError("invalid-argument", "The model could not read this request. Try different files or a shorter message.");
@@ -119,10 +131,10 @@ exports.aiChat = onCall(
       return typeof freeLeft === "number" ? { text, freeLeft } : { text };
     } catch (e) {
       if (e instanceof HttpsError) throw e;
-      console.error("aiChat failure", e);
+      console.error("[E6] aiChat failure", e);
       await refund();
       if (e && e.name === "AbortError") throw new HttpsError("deadline-exceeded", "That took too long.");
-      throw new HttpsError("internal", "Something went wrong. Please try again.");
+      throw new HttpsError("internal", "Could not reach the AI service (" + String(e && (e.cause && e.cause.code || e.message) || "unknown").slice(0, 60) + "). [E6]");
     } finally { clearTimeout(timer); }
   }
 );
