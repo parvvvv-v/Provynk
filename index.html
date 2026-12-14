@@ -4910,11 +4910,14 @@ function aiPayload() {
   return out.map(x => ({ role: x.role, text: x.text || (x.role == "user" ? "(attachment from an earlier session)" : ""), files: x.files.map(f => ({ name: f.name, kind: f.kind, mime: f.mime, data: f.data, text: f.text })) }));
 }
 const aiErr = e => {
-  const c = String(e?.code || "");
-  if (/deadline/.test(c)) return "That took too long. Try a smaller file or a shorter question.";
-  if (/not-found|unavailable/.test(c) && /^functions\//.test(c) && !e?.message?.includes(" ")) return "Provynk AI is not reachable right now. Please try again shortly. (" + c + ")";
-  if (/internal|unknown/.test(c) || !e?.message) return "Something went wrong. Please try again. (" + (c || "no-response") + ")";
-  return e.message;
+  const c = String(e?.code || "").replace(/^functions\//, ""), m = String(e?.message || "");
+  if (c == "deadline-exceeded") return "That took too long. Try a smaller file or a shorter question.";
+  if (c == "unauthenticated") return "Please log in again to use Provynk AI.";
+  if (c == "resource-exhausted") return "Too many requests. Please wait a moment and try again.";
+  if (c == "not-found") return "Provynk AI is not set up yet (the chat service is not deployed). Please try again later. (not-found)";
+  if (c == "unavailable") return "Provynk AI is not reachable right now. Please try again shortly.";
+  if (c == "internal" || c == "unknown" || !m || /^(internal|unknown)$/i.test(m)) return "Something went wrong. Please try again. (" + (c || "no-response") + ")";
+  return m;
 };
 window.aiSend = async () => {
   if (AIS.busy) return;
