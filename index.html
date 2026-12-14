@@ -4916,6 +4916,7 @@ const aiErr = e => {
   if (c == "resource-exhausted") return "Too many requests. Please wait a moment and try again.";
   if (c == "not-found") return "Provynk AI is not set up yet (the chat service is not deployed). Please try again later. (not-found)";
   if (c == "unavailable") return "Provynk AI is not reachable right now. Please try again shortly.";
+  if (c == "internal" && /\[E\d+\]/.test(m)) return m;
   if (c == "internal" || c == "unknown" || !m || /^(internal|unknown)$/i.test(m)) return "Something went wrong. Please try again. (" + (c || "no-response") + ")";
   return m;
 };
