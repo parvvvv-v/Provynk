@@ -217,19 +217,6 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Provynk AI plans: a user can read only their own subscription. Only Cloud Functions (Admin SDK) write it,
-    // so nobody can give themselves a plan or reset the free-message counter from the browser.
-    match /subscriptions/{u} {
-      allow read: if verified() && request.auth.uid == u;
-      allow read: if founder();
-      allow write: if false;
-    }
-
-    // Razorpay orders created by Cloud Functions: never accessible from the browser
-    match /aiOrders/{o} {
-      allow read, write: if false;
-    }
-
     // Applications
     match /applications/{a} {
       allow read: if founder();
