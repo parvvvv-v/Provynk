@@ -1,8 +1,8 @@
 diff --git a/index.html b/index.html
-index 3162666..e0b71f0 100644
+index 3162666..14f7a17 100644
 --- a/index.html
 +++ b/index.html
-@@ -1442,6 +1442,15 @@ img,svg,video{max-width:100%}
+@@ -1442,6 +1442,27 @@ img,svg,video{max-width:100%}
  .suri-gate{background:#fff;border:1px dashed var(--brand);border-radius:12px;padding:18px;text-align:center}
  #suriFab{position:fixed;right:20px;bottom:20px;z-index:900;background:linear-gradient(135deg,var(--navy),var(--brand));color:#fff;border:0;border-radius:999px;padding:12px 18px;font-weight:800;box-shadow:0 10px 26px rgba(31,58,95,.35);cursor:pointer;display:flex;align-items:center;gap:8px}
  #suriFab b{background:#fff;color:var(--navy);border-radius:50%;width:24px;height:24px;display:grid;place-items:center;font-size:13px}
@@ -15,15 +15,27 @@ index 3162666..e0b71f0 100644
 +.suri-th{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
 +.suri-th img{height:72px;border-radius:6px;border:1px solid rgba(255,255,255,.4)}
 +.suri-note{font-size:12.5px;opacity:.8;margin-bottom:4px}
++.suri-docs{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:13px}
++.suri-chip{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 11px}
++.suri-chip.ref{border-style:dashed;color:var(--mut)}
++.suri-chip button{border:0;background:var(--bg);border-radius:50%;width:18px;height:18px;line-height:18px;padding:0;cursor:pointer}
++.suri-make{display:inline-flex;align-items:center;gap:6px;color:var(--mut);cursor:pointer;margin-left:auto}
++.suri-files{margin-top:10px;display:flex;flex-direction:column;gap:6px}
++.suri-file{display:inline-block;align-self:flex-start;background:var(--navy);color:#fff!important;text-decoration:none;border-radius:8px;padding:8px 14px;font-weight:700}
++.suri-file:hover{background:var(--brand)}
++.suri-dl{margin-top:10px;padding-top:8px;border-top:1px dashed var(--line);font-size:12.5px;color:var(--mut);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
++.suri-dl button{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:4px 11px;font-size:12.5px;cursor:pointer;color:var(--navy);font-weight:600}
++.suri-dl button:hover{border-color:var(--brand);color:var(--brand)}
++.suri-dl button:disabled{opacity:.6;cursor:wait}
  @media(max-width:640px){.suri-b{max-width:96%}#suriFab span{display:none}}
  </style>
  </head>
-@@ -4259,14 +4268,14 @@ const SURI_EX = [
+@@ -4259,20 +4280,193 @@ const SURI_EX = [
    "Prepare me for an SAP FICO interview: 10 questions",
    "Write this week's SteerCo status summary for an S/4 Realize phase"
  ];
 -let SURI = { busy: false, msgs: [] };
-+let SURI = { busy: false, msgs: [], imgs: [] };
++let SURI = { busy: false, msgs: [], imgs: [], docs: [], refs: [], make: false };
  try { SURI.msgs = JSON.parse(sessionStorage.getItem(SURI_KEY) || "[]"); } catch { SURI.msgs = []; }
 -const suriSave = () => { try { sessionStorage.setItem(SURI_KEY, JSON.stringify(SURI.msgs.slice(-20))); } catch {} };
 +const suriSave = () => { try { sessionStorage.setItem(SURI_KEY, JSON.stringify(SURI.msgs.slice(-20).map(({ thumbs, ...m }) => m))); } catch {} };
@@ -32,14 +44,201 @@ index 3162666..e0b71f0 100644
    return `<div style="white-space:pre-wrap">${esc(t)}</div>`;
  };
 -const suriBubble = m => `<div class="suri-msg ${m.role == "user" ? "u" : "a"}"><div class="suri-b">${m.role == "user" ? esc(m.content) : suriMd(m.content)
-+const suriBubble = m => `<div class="suri-msg ${m.role == "user" ? "u" : "a"}"><div class="suri-b">${m.role == "user" ? (m.thumbs?.length ? `<div class="suri-th">${m.thumbs.map(u => `<img src="${u}" alt="">`).join("")}</div>` : m.nImg ? `<div class="suri-note">📎 ${m.nImg} image${m.nImg > 1 ? "s" : ""} attached</div>` : "") + esc(m.content) : suriMd(m.content)
-   + (m.sources?.length ? `<div class="suri-src">Sources: ${m.sources.filter(s => /^https?:\/\//.test(s.url || "")).slice(0, 6).map((s, i) => `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title || "link " + (i + 1))}</a>`).join(" · ")}</div>` : "")}</div></div>`;
+-  + (m.sources?.length ? `<div class="suri-src">Sources: ${m.sources.filter(s => /^https?:\/\//.test(s.url || "")).slice(0, 6).map((s, i) => `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title || "link " + (i + 1))}</a>`).join(" · ")}</div>` : "")}</div></div>`;
++/* ---------- Suri exports: turn an answer into PowerPoint, Word or Excel, built in the browser ---------- */
++const SURI_LIBS = {
++  pptx: ["https://cdn.jsdelivr.net/npm/pptxgenjs@4.0.1/dist/pptxgen.bundle.js", () => window.PptxGenJS],
++  docx: ["https://cdn.jsdelivr.net/npm/docx@9.19.0/dist/index.iife.js", () => window.docx],
++  xlsx: ["https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js", () => window.XLSX]
++};
++const suriLib = k => {
++  const [src, get] = SURI_LIBS[k];
++  if (get()) return Promise.resolve(get());
++  return new Promise((ok, bad) => {
++    const s = document.createElement("script"); s.src = src; s.async = true;
++    s.onload = () => get() ? ok(get()) : bad(new Error("Download library failed to load."));
++    s.onerror = () => bad(new Error("Couldn't load the download library. Check your connection and try again."));
++    document.head.appendChild(s);
++  });
++};
++/* inline markdown -> runs [{text, bold, italic, code, link}] */
++function suriRuns(tokens, st = {}) {
++  const out = [];
++  for (const t of tokens || []) {
++    if (t.type == "strong") out.push(...suriRuns(t.tokens, { ...st, bold: true }));
++    else if (t.type == "em") out.push(...suriRuns(t.tokens, { ...st, italic: true }));
++    else if (t.type == "del") out.push(...suriRuns(t.tokens, st));
++    else if (t.type == "link") out.push(...suriRuns(t.tokens, { ...st, link: t.href }));
++    else if (t.type == "codespan") out.push({ ...st, text: suriTxt(t.text), code: true });
++    else if (t.type == "br") out.push({ ...st, text: "\n" });
++    else if (t.tokens) out.push(...suriRuns(t.tokens, st));
++    else out.push({ ...st, text: suriTxt(t.text ?? t.raw ?? "") });
++  }
++  return out.filter(r => r.text);
++}
++const suriTxt = s => String(s).replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
++const suriPlain = runs => runs.map(r => r.text).join("");
++/* markdown -> { title, sections:[{title, level, blocks:[{k:'p'|'li'|'table'|'code'|'note', runs, lvl, head, rows, text}]}] } */
++function suriModel(md) {
++  md = String(md || "").replace(/^.*\bDownload as (PowerPoint|Word|Excel)\b.*$/gim, "").trim();
++  const toks = window.marked ? marked.lexer(md) : [{ type: "paragraph", text: md, tokens: [{ type: "text", text: md }] }];
++  const doc = { title: "", sections: [] };
++  let sec = { title: "", level: 2, blocks: [] }; doc.sections.push(sec);
++  const list = (l, lvl) => l.items.forEach(it => {
++    const inner = it.tokens || [];
++    const txt = inner.filter(x => x.type != "list").flatMap(x => x.type == "text" || x.type == "paragraph" ? suriRuns(x.tokens || [{ type: "text", text: x.text }]) : []);
++    sec.blocks.push({ k: "li", runs: txt, lvl, ordered: l.ordered });
++    inner.filter(x => x.type == "list").forEach(x => list(x, lvl + 1));
++  });
++  for (const t of toks) {
++    if (t.type == "heading") {
++      const ttl = suriPlain(suriRuns(t.tokens)).replace(/^slide\s*\d+\s*[:.\-–]\s*/i, "");
++      if (t.depth == 1 && !doc.title) { doc.title = ttl; continue; }
++      sec = { title: ttl, level: t.depth, blocks: [] }; doc.sections.push(sec);
++    } else if (t.type == "paragraph" || t.type == "text") sec.blocks.push({ k: "p", runs: suriRuns(t.tokens || [{ type: "text", text: t.text }]) });
++    else if (t.type == "list") list(t, 0);
++    else if (t.type == "table") sec.blocks.push({ k: "table", head: t.header.map(c => suriPlain(suriRuns(c.tokens))), rows: t.rows.map(r => r.map(c => suriPlain(suriRuns(c.tokens)))) });
++    else if (t.type == "code") sec.blocks.push({ k: "code", text: t.text });
++    else if (t.type == "blockquote") {
++      const txt = (t.tokens || []).map(x => suriPlain(suriRuns(x.tokens || [{ type: "text", text: x.text || "" }]))).join("\n");
++      sec.blocks.push(/^\s*(speaker\s*)?notes?\s*:/i.test(txt) ? { k: "note", text: txt.replace(/^\s*(speaker\s*)?notes?\s*:\s*/i, "") } : { k: "p", runs: [{ text: txt, italic: true }] });
++    }
++  }
++  doc.sections = doc.sections.filter(s => s.title || s.blocks.length);
++  return doc;
++}
++function suriName(m, i, ext) {
++  const q = SURI.msgs[i - 1]?.content || "";
++  const base = (suriModel(m.content).title || q || "Suri answer").replace(/[^\w\s\-–&]/g, "").trim().slice(0, 60).replace(/\s+/g, "_") || "Suri_answer";
++  return `${base}.${ext}`;
++}
++function suriSaveBlob(blob, name) {
++  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
++  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
++}
++/* ----- PowerPoint ----- */
++async function suriPptx(m, i) {
++  const P = await suriLib("pptx"), d = suriModel(m.content), p = new P();
++  p.layout = "LAYOUT_WIDE"; p.author = "Suri – SAP Expert (Provynk)"; p.title = d.title || "Suri deck";
++  const NAVY = "1F3A5F", BLUE = "2A78D6", INK = "222222", MUT = "6B7280", F = "Calibri";
++  const foot = s => s.addText("Prepared with Suri · provynk.com", { x: 0.5, y: 7.05, w: 8, h: 0.3, fontSize: 9, color: MUT, fontFace: F });
++  const cover = p.addSlide(); cover.background = { color: NAVY };
++  cover.addText(d.title || suriPlain([{ text: SURI.msgs[i - 1]?.content || "Suri deck" }]).slice(0, 120), { x: 0.7, y: 2.4, w: 11.9, h: 1.6, fontSize: 36, bold: true, color: "FFFFFF", fontFace: F, valign: "middle" });
++  cover.addText(new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) + "  ·  Prepared with Suri – SAP Expert", { x: 0.7, y: 4.1, w: 11.9, h: 0.5, fontSize: 14, color: "C9D6E8", fontFace: F });
++  const MAXL = 11;
++  const lines = b => b.k == "code" ? b.text.split("\n").length : Math.max(1, Math.ceil(suriPlain(b.runs || [{ text: b.text || "" }]).length / 85));
++  const newSlide = (title, cont) => {
++    const s = p.addSlide(); s.background = { color: "FFFFFF" };
++    s.addShape(p.ShapeType.rect, { x: 0, y: 0, w: 13.333, h: 0.12, fill: { color: BLUE }, line: { color: BLUE } });
++    s.addText((title || d.title || "Overview") + (cont ? " (cont.)" : ""), { x: 0.5, y: 0.3, w: 12.3, h: 0.8, fontSize: 26, bold: true, color: NAVY, fontFace: F, valign: "middle" });
++    foot(s); return s;
++  };
++  const textObjs = blocks => blocks.flatMap(b => {
++    const base = { fontFace: F, fontSize: 18, color: INK };
++    if (b.k == "code") return [{ text: b.text, options: { ...base, fontFace: "Consolas", fontSize: 12, breakLine: true } }];
++    /* one text run per paragraph (PowerPoint keeps bullets reliably); whole-bold items stay bold */
++    const rs = b.runs.length ? b.runs : [{ text: " " }];
++    return [{ text: suriPlain(rs) || " ", options: { ...base, bold: rs.every(r => r.bold), ...(b.k == "li" ? { bullet: b.ordered ? { type: "number" } : true, indentLevel: b.lvl } : {}), paraSpaceBefore: 6, breakLine: true } }];
++  });
++  for (const sec of d.sections) {
++    let s = newSlide(sec.title), used = 0, buf = [], y = 1.3;
++    for (const b of sec.blocks) {
++      if (b.k == "note") { s.addNotes(b.text); continue; }
++      if (b.k == "table") {
++        if (buf.length) { const h = Math.min(5.6, 0.42 * buf.reduce((a, x) => a + lines(x), 0) + 0.2); s.addText(textObjs(buf), { x: 0.6, y, w: 12.1, h, valign: "top", margin: 4 }); y += h + 0.15; buf = []; used = 0; }
++        if (y > 4.8) { s = newSlide(sec.title, true); y = 1.3; }
++        const cols = Math.max(b.head.length, ...b.rows.map(r => r.length));
++        const cell = (t, h) => ({ text: t || "", options: h ? { bold: true, color: "FFFFFF", fill: { color: NAVY } } : {} });
++        const rows = [b.head.map(t => cell(t, true)), ...b.rows.map(r => Array.from({ length: cols }, (_, c) => cell(r[c])))];
++        s.addTable(rows, { x: 0.6, y, w: 12.1, fontFace: F, fontSize: cols > 5 ? 10 : 12, color: INK, border: { type: "solid", pt: 0.75, color: "C7CDD6" }, valign: "top", margin: 0.06, autoPage: true, autoPageRepeatHeader: true, autoPageSlideStartY: 1.3, newSlideStartY: 1.3 });
++        y = 7; continue;
++      }
++      if (y >= 6.6 || (used + lines(b) > MAXL && buf.length)) {
++        if (buf.length) s.addText(textObjs(buf), { x: 0.6, y, w: 12.1, h: 6.9 - y, valign: "top", margin: 4 });
++        buf = []; used = 0; s = newSlide(sec.title, true); y = 1.3;
++      }
++      buf.push(b); used += lines(b);
++    }
++    if (buf.length) s.addText(textObjs(buf), { x: 0.6, y, w: 12.1, h: Math.max(0.6, 6.9 - y), valign: "top", margin: 4 });
++  }
++  const blob = await p.write({ outputType: "blob" });
++  suriSaveBlob(blob, suriName(m, i, "pptx"));
++}
++/* ----- Word ----- */
++async function suriDocx(m, i) {
++  const D = await suriLib("docx"), d = suriModel(m.content);
++  const { Document, Packer, Paragraph, TextRun, HeadingLevel, Table, TableRow, TableCell, WidthType, ExternalHyperlink, ShadingType } = D;
++  const runs = rs => rs.map(r => {
++    const tr = new TextRun({ text: r.text, bold: !!r.bold, italics: !!r.italic, font: r.code ? "Consolas" : undefined, ...(r.link ? { style: "Hyperlink" } : {}) });
++    return r.link && /^https?:/.test(r.link) ? new ExternalHyperlink({ link: r.link, children: [tr] }) : tr;
++  });
++  const H = { 1: HeadingLevel.HEADING_1, 2: HeadingLevel.HEADING_1, 3: HeadingLevel.HEADING_2, 4: HeadingLevel.HEADING_3 };
++  const kids = [new Paragraph({ heading: HeadingLevel.TITLE, children: [new TextRun(d.title || "Suri – SAP Expert")] }),
++    new Paragraph({ children: [new TextRun({ text: "Prepared with Suri – SAP Expert (provynk.com) · " + new Date().toLocaleDateString("en-GB"), italics: true, color: "6B7280", size: 18 })] })];
++  for (const sec of d.sections) {
++    if (sec.title) kids.push(new Paragraph({ heading: H[sec.level] || HeadingLevel.HEADING_3, children: [new TextRun(sec.title)] }));
++    for (const b of sec.blocks) {
++      if (b.k == "p") kids.push(new Paragraph({ children: runs(b.runs), spacing: { after: 120 } }));
++      else if (b.k == "li") kids.push(new Paragraph({ children: runs(b.runs), bullet: { level: Math.min(b.lvl, 8) } }));
++      else if (b.k == "code") b.text.split("\n").forEach(l => kids.push(new Paragraph({ children: [new TextRun({ text: l || " ", font: "Consolas", size: 18 })] })));
++      else if (b.k == "note") kids.push(new Paragraph({ children: [new TextRun({ text: "Notes: " + b.text, italics: true })] }));
++      else if (b.k == "table") {
++        const cols = Math.max(b.head.length, ...b.rows.map(r => r.length));
++        const row = (cells, h) => new TableRow({ tableHeader: h, children: Array.from({ length: cols }, (_, c) => new TableCell({
++          children: [new Paragraph({ children: [new TextRun({ text: cells[c] || "", bold: h, color: h ? "FFFFFF" : undefined })] })],
++          ...(h ? { shading: { type: ShadingType.CLEAR, color: "auto", fill: "1F3A5F" } } : {})
++        })) });
++        kids.push(new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows: [row(b.head, true), ...b.rows.map(r => row(r, false))] }));
++        kids.push(new Paragraph({ children: [] }));
++      }
++    }
++  }
++  const doc = new Document({ creator: "Suri – SAP Expert (Provynk)", title: d.title || "Suri document", styles: { default: { document: { run: { font: "Calibri", size: 22 } } } }, sections: [{ children: kids }] });
++  suriSaveBlob(await Packer.toBlob(doc), suriName(m, i, "docx"));
++}
++/* ----- Excel: every table in the answer becomes a sheet ----- */
++async function suriXlsx(m, i) {
++  const X = await suriLib("xlsx"), d = suriModel(m.content), wb = X.utils.book_new(), used = new Set();
++  d.sections.forEach(sec => sec.blocks.filter(b => b.k == "table").forEach(b => {
++    let n = (sec.title || "Table").replace(/[\\/?*[\]:]/g, "").slice(0, 28) || "Table", k = 2; const base = n;
++    while (used.has(n)) n = `${base.slice(0, 26)} ${k++}`; used.add(n);
++    const ws = X.utils.aoa_to_sheet([b.head, ...b.rows]);
++    ws["!cols"] = b.head.map((h, c) => ({ wch: Math.min(60, Math.max(10, ...[h, ...b.rows.map(r => r[c] || "")].map(v => String(v).length + 2))) }));
++    X.utils.book_append_sheet(wb, ws, n);
++  }));
++  if (!wb.SheetNames.length) { toast("This answer has no tables. Ask Suri for a table or tracker, then download Excel."); return; }
++  X.writeFile(wb, suriName(m, i, "xlsx"));
++}
++window.suriDl = async (i, kind) => {
++  const m = SURI.msgs[i]; if (!m || m.role != "assistant") return;
++  const b = document.querySelector(`[data-dl="${i}-${kind}"]`); if (b) { b.disabled = true; b.dataset.t = b.textContent; b.textContent = "Preparing…"; }
++  try { await ({ pptx: suriPptx, docx: suriDocx, xlsx: suriXlsx })[kind](m, i); }
++  catch (e) { console.error(e); toast(e.message || "Couldn't create the file. Please try again."); }
++  if (b) { b.disabled = false; b.textContent = b.dataset.t; }
++};
++const suriDlBar = (m, i) => m.role == "assistant" && i != null && m.content && m.content.length > 80 ? `<div class="suri-dl">Download as
++  <button type="button" data-dl="${i}-pptx" onclick="suriDl(${i},'pptx')">PowerPoint</button><button type="button" data-dl="${i}-docx" onclick="suriDl(${i},'docx')">Word</button>${/\n\s*\|?\s*:?-{3,}/.test(m.content) ? `<button type="button" data-dl="${i}-xlsx" onclick="suriDl(${i},'xlsx')">Excel</button>` : ""}</div>` : "";
++const suriBubble = (m, i) => `<div class="suri-msg ${m.role == "user" ? "u" : "a"}"><div class="suri-b">${m.role == "user" ? (m.thumbs?.length ? `<div class="suri-th">${m.thumbs.map(u => `<img src="${u}" alt="">`).join("")}</div>` : m.nImg ? `<div class="suri-note">📎 ${m.nImg} image${m.nImg > 1 ? "s" : ""} attached</div>` : "") + (m.att?.length ? `<div class="suri-note">📄 ${m.att.map(esc).join(", ")}</div>` : "") + esc(m.content) : suriMd(m.content)
++  + (m.sources?.length ? `<div class="suri-src">Sources: ${m.sources.filter(s => /^https?:\/\//.test(s.url || "")).slice(0, 6).map((s, i) => `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title || "link " + (i + 1))}</a>`).join(" · ")}</div>` : "") + (m.files?.length ? `<div class="suri-files">${m.files.map(f => `<a class="suri-file" href="${esc(f.url)}" target="_blank" rel="noopener" download="${esc(f.name)}">⬇ ${esc(f.name)}</a>`).join("")}<div class="suri-note">Links work for 24 hours. Ask for changes and Suri will edit this file.</div></div>` : suriDlBar(m, i))}</div></div>`;
  function suriDraw() {
    const box = $("#suriBox"); if (!box) return;
-@@ -4285,21 +4294,65 @@ async function suriCall(body) {
+   box.innerHTML = (SURI.msgs.length ? SURI.msgs.map(suriBubble).join("")
+     : `<div class="suri-msg a"><div class="suri-b">Hi${me ? " " + firstName(P?.name) : ""}, I'm <b>Suri</b>, your AI consultant for SAP projects. Ask me about configuration, T-codes, Fiori apps, S/4HANA transformation, Activate deliverables, project status, documents or interview prep.</div></div>`)
+-    + (SURI.busy ? `<div class="suri-msg a"><div class="suri-b"><span class="suri-dots"><span></span><span></span><span></span></span> Suri is thinking…</div></div>` : "");
++    + (SURI.busy ? `<div class="suri-msg a"><div class="suri-b"><span class="suri-dots"><span></span><span></span><span></span></span> ${SURI.busy == "file" ? "Suri is creating your file. This usually takes 1–4 minutes, please keep this page open…" : "Suri is thinking…"}</div></div>` : "");
+   box.scrollTop = box.scrollHeight;
+   const b = $("#suriSend"); if (b) b.disabled = SURI.busy;
+ }
+@@ -4284,41 +4478,131 @@ async function suriCall(body) {
+   if (!r.ok) throw Object.assign(new Error(d.error || "Suri could not answer right now. Please try again."), { status: r.status, d });
    return d;
  }
- const suriLeft = d => { const el = $("#suriLeft"); if (el && d && d.limit != null) el.textContent = `${d.remaining} of ${d.limit} questions left today (${d.plan == "pro" ? "Pro" : "Free"} plan)`; };
+-const suriLeft = d => { const el = $("#suriLeft"); if (el && d && d.limit != null) el.textContent = `${d.remaining} of ${d.limit} questions left today (${d.plan == "pro" ? "Pro" : "Free"} plan)`; };
++const suriLeft = d => {
++  if (d?.docLimit != null) SURI.doc = { docLimit: d.docLimit, docRemaining: d.docRemaining };
++  const el = $("#suriLeft"); if (!el || !d || d.limit == null) return;
++  el.textContent = `${d.remaining} of ${d.limit} questions left today` + (SURI.doc ? ` · ${SURI.doc.docRemaining} of ${SURI.doc.docLimit} file creations` : "") + ` (${d.plan == "pro" ? "Pro" : "Free"} plan)`;
++};
 +/* screenshots: shrink in the browser (max 1568 px, JPEG) so uploads stay small and fast */
 +const SURI_MAXIMG = 3;
 +function suriShrink(file) {
@@ -66,10 +265,33 @@ index 3162666..e0b71f0 100644
 +  el.style.display = SURI.imgs.length ? "" : "none";
 +}
 +window.suriImgDel = i => { SURI.imgs.splice(i, 1); suriImgDraw(); };
++/* reference files (templates, decks, documents, trackers) go straight to private storage, then into Suri's workspace */
++const SURI_DOCEXT = /\.(pptx|docx|xlsx|pdf|csv|txt|md)$/i, SURI_MAXDOC = 3;
++async function suriUpload(f) {
++  const u = await suriCall({ action: "upload_url", name: f.name, size: f.size });
++  const r = await fetch(u.url, { method: "PUT", headers: { "Content-Type": u.contentType }, body: f });
++  if (!r.ok) throw new Error("Upload failed. Please try again.");
++  return { key: u.key, name: f.name, size: f.size };
++}
++function suriDocDraw() {
++  const el = $("#suriDocs"); if (!el) return;
++  const chips = [...SURI.refs.map((d, i) => `<span class="suri-chip ref" title="Your last file, used as the starting point">↻ ${esc(d.name)}<button type="button" onclick="suriRefDel(${i})">×</button></span>`),
++    ...SURI.docs.map((d, i) => `<span class="suri-chip">${d.up ? "⏳" : "📄"} ${esc(d.name)}${d.up ? "" : `<button type="button" onclick="suriDocDel(${i})">×</button>`}</span>`)];
++  el.innerHTML = chips.join("") + `<label class="suri-make"><input type="checkbox" id="suriMake" ${SURI.make ? "checked" : ""} onchange="SURI.make=this.checked"> Create a file (deck, document, Excel)</label>`;
++}
++window.suriDocDel = i => { SURI.docs.splice(i, 1); suriDocDraw(); };
++window.suriRefDel = i => { SURI.refs.splice(i, 1); suriDocDraw(); };
 +window.suriPick = async files => {
 +  if (!me) { authUI("login", "candidate"); return; }
 +  for (const f of [...(files || [])]) {
-+    if (!/^image\//.test(f.type)) { toast("Only images (screenshots, photos) can be attached for now."); continue; }
++    if (SURI_DOCEXT.test(f.name)) {
++      if (SURI.docs.length >= SURI_MAXDOC) { toast(`You can attach up to ${SURI_MAXDOC} files per request.`); continue; }
++      if (f.size > 25 * 1024 * 1024) { toast("Files must be under 25 MB."); continue; }
++      const d = { name: f.name, up: true }; SURI.docs.push(d); SURI.make = true; suriDocDraw();
++      try { Object.assign(d, await suriUpload(f), { up: false }); } catch (e) { SURI.docs.splice(SURI.docs.indexOf(d), 1); toast(e.message); }
++      suriDocDraw(); continue;
++    }
++    if (!/^image\//.test(f.type)) { toast("Attach images, or PowerPoint, Word, Excel, PDF, CSV or text files."); continue; }
 +    if (SURI.imgs.length >= SURI_MAXIMG) { toast(`You can attach up to ${SURI_MAXIMG} images per question.`); break; }
 +    if (f.size > 20e6) { toast("That image is too large (over 20 MB)."); continue; }
 +    try { SURI.imgs.push(await suriShrink(f)); } catch (e) { toast(e.message); }
@@ -81,30 +303,45 @@ index 3162666..e0b71f0 100644
    const ta = $("#suriQ");
    q = String(q ?? ta?.value ?? "").trim();
 +  const imgs = SURI.imgs;
++  if (SURI.docs.some(d => d.up)) { toast("Please wait for the upload to finish."); return; }
 +  if (!q && imgs.length) q = "Please look at the attached screenshot and help me with it.";
++  if (!q && SURI.docs.length) q = "Please review the attached file.";
    if (!q || SURI.busy) return;
    if (!me) { authUI("login", "candidate"); return; }
++  const wants = /\b(create|make|build|prepare|draft|generate|produce|convert|turn|update|redo|revise|give me)\b[^.?!]{0,80}\b(deck|ppt|pptx|power ?point|presentation|slides?|word|docx|document|doc|excel|xlsx|spreadsheet|workbook|tracker|register|pdf)\b/i.test(q);
++  const make = SURI.make || wants || SURI.docs.length > 0;
++  const docs = SURI.docs, refs = make ? SURI.refs : [];
    if (ta) ta.value = "";
 -  SURI.msgs.push({ role: "user", content: q.slice(0, 12000) });
-+  SURI.imgs = []; suriImgDraw();
-+  SURI.msgs.push({ role: "user", content: q.slice(0, 12000), nImg: imgs.length || undefined, thumbs: imgs.length ? imgs.map(m => m.thumb) : undefined });
-   SURI.busy = true; suriDraw();
+-  SURI.busy = true; suriDraw();
++  SURI.imgs = []; SURI.docs = []; SURI.make = false; suriImgDraw(); suriDocDraw();
++  SURI.msgs.push({ role: "user", content: q.slice(0, 12000), nImg: imgs.length || undefined, thumbs: imgs.length ? imgs.map(m => m.thumb) : undefined, att: [...refs, ...docs].map(d => d.name) });
++  SURI.busy = make ? "file" : true; suriDraw();
    try {
 -    const d = await suriCall({ messages: SURI.msgs.slice(-20).map(({ role, content }) => ({ role, content })) });
+-    SURI.msgs.push({ role: "assistant", content: d.answer || "", sources: d.sources || [] });
 +    const d = await suriCall({
-+      messages: SURI.msgs.slice(-20).map(({ role, content, nImg }, i, a) => ({ role, content: nImg && i < a.length - 1 ? `[I attached ${nImg} image(s) with this earlier message.]\n${content}` : content })),
-+      images: imgs.map(({ media_type, data }) => ({ media_type, data }))
++      messages: SURI.msgs.slice(-20).map(({ role, content, nImg, files }, i, a) => ({ role, content: (nImg && i < a.length - 1 ? `[I attached ${nImg} image(s) with this earlier message.]\n` : "") + (files?.length ? `[Files you created for me: ${files.map(f => f.name).join(", ")}]\n` : "") + content })),
++      images: imgs.map(({ media_type, data }) => ({ media_type, data })),
++      ...(make ? { make: true, files: [...refs, ...docs].map(({ key, name }) => ({ key, name })) } : {})
 +    });
-     SURI.msgs.push({ role: "assistant", content: d.answer || "", sources: d.sources || [] });
++    SURI.msgs.push({ role: "assistant", content: d.answer || "", sources: d.sources || [], files: d.files?.length ? d.files : undefined });
++    if (d.files?.length) { SURI.refs = d.files.map(({ key, name }) => ({ key, name })); suriDocDraw(); }
++    if (d.docLimit != null) { SURI.doc = { docLimit: d.docLimit, docRemaining: d.docRemaining }; }
      suriLeft({ ...d, limit: d.limit ?? SURI.limit }); if (d.limit) SURI.limit = d.limit;
    } catch (e) {
      SURI.msgs.pop();
      if (ta && !ta.value) ta.value = q;
+-    toast(e.status == 429 ? "You've used today's free questions. They reset at midnight (IST)." : e.message);
 +    if (!SURI.imgs.length) { SURI.imgs = imgs; suriImgDraw(); }
-     toast(e.status == 429 ? "You've used today's free questions. They reset at midnight (IST)." : e.message);
++    if (!SURI.docs.length && docs.length) { SURI.docs = docs; SURI.make = true; suriDocDraw(); }
++    toast(e.status == 429 ? (make ? e.message : "You've used today's free questions. They reset at midnight (IST).") : e.message);
    }
    SURI.busy = false; suriSave(); suriDraw();
-@@ -4309,16 +4362,25 @@ V.suri = () => {
+ };
+-window.suriClear = () => { SURI.msgs = []; suriSave(); suriDraw(); };
++window.suriClear = () => { SURI.msgs = []; SURI.refs = []; SURI.docs = []; SURI.make = false; suriSave(); suriDraw(); suriDocDraw(); };
+ V.suri = () => {
    setTimeout(async () => {
      suriDraw();
      const ta = $("#suriQ");
@@ -115,7 +352,7 @@ index 3162666..e0b71f0 100644
 +      ta.ondragover = e => e.preventDefault();
 +      ta.ondrop = e => { if (e.dataTransfer?.files?.length) { e.preventDefault(); suriPick(e.dataTransfer.files); } };
 +    }
-+    suriImgDraw();
++    suriImgDraw(); suriDocDraw();
      if (me) try { const d = await suriCall({ action: "status" }); SURI.limit = d.limit; suriLeft(d); } catch {}
    }, 0);
    return `<div class="page"><div class="suri">
@@ -127,9 +364,10 @@ index 3162666..e0b71f0 100644
      <div class="suri-box" id="suriBox"></div>
 -    <div class="suri-in"><textarea id="suriQ" maxlength="12000" placeholder="Ask Suri anything about SAP… (Enter to send, Shift+Enter for a new line)"></textarea>
 +    <div class="suri-imgs" id="suriImgs" style="display:none"></div>
-+    <div class="suri-in"><button type="button" class="suri-att" title="Attach screenshots (up to 3)" onclick="${me ? "document.getElementById('suriFile').click()" : "authUI('login','candidate')"}">📎</button>
-+      <input type="file" id="suriFile" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden onchange="suriPick(this.files)">
-+      <textarea id="suriQ" maxlength="12000" placeholder="Ask Suri anything about SAP… Attach or paste a screenshot with 📎 (Enter to send, Shift+Enter for a new line)"></textarea>
++    <div class="suri-docs" id="suriDocs"></div>
++    <div class="suri-in"><button type="button" class="suri-att" title="Attach screenshots, or a template / reference file (PowerPoint, Word, Excel, PDF)" onclick="${me ? "document.getElementById('suriFile').click()" : "authUI('login','candidate')"}">📎</button>
++      <input type="file" id="suriFile" accept="image/png,image/jpeg,image/webp,image/gif,.pptx,.docx,.xlsx,.pdf,.csv,.txt,.md" multiple hidden onchange="suriPick(this.files)">
++      <textarea id="suriQ" maxlength="12000" placeholder="Ask Suri anything about SAP, or ask for a deck, document or Excel. Attach a screenshot or your template with 📎 (Enter to send)"></textarea>
        <button class="btn" id="suriSend" onclick="suriAsk()">Ask</button></div>
      <div class="suri-ft"><span id="suriLeft">${me ? "" : "Log in to start"}</span><span><a href="#" onclick="suriClear();return false">New chat</a> · Suri can make mistakes. Verify T-codes, notes and config in your system.</span></div>
    </div></div>`;
