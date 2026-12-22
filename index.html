@@ -16,20 +16,14 @@
 <meta name="description" content="Provynk is a global network for SAP and enterprise technology professionals, the employers who hire them and the consultancies who evaluate them. Find roles, post jobs and build teams.">
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
 <link rel="canonical" href="https://www.provynk.com/">
-<link rel="sitemap" type="application/xml" title="Sitemap" href="https://www.provynk.com/sitemap.xml">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Provynk">
 <meta property="og:title" content="Provynk: The Global Expertise &amp; Talent Network">
 <meta property="og:description" content="A global network for SAP and enterprise technology professionals, the employers who hire them and the consultancies who evaluate them.">
 <meta property="og:url" content="https://www.provynk.com/">
 <meta property="og:image" content="https://www.provynk.com/logo-512.png">
-<meta property="og:image:width" content="512">
-<meta property="og:image:height" content="512">
-<meta property="og:image:alt" content="Provynk logo">
-<meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:image" content="https://www.provynk.com/logo-512.png">
-<meta name="twitter:image:alt" content="Provynk logo">
 <meta name="twitter:title" content="Provynk: The Global Expertise &amp; Talent Network">
 <meta name="twitter:description" content="A global network for SAP and enterprise technology professionals, the employers who hire them and the consultancies who evaluate them.">
 <script type="application/ld+json">
@@ -43,7 +37,6 @@
       "url": "https://www.provynk.com/",
       "logo": "https://www.provynk.com/logo-512.png",
       "email": "contactprovynk@gmail.com",
-      "contactPoint": { "@type": "ContactPoint", "email": "contactprovynk@gmail.com", "contactType": "customer support" },
       "description": "A global expertise and talent network connecting SAP and enterprise technology professionals with employers and consultancies."
     },
     {
@@ -1449,6 +1442,15 @@ img,svg,video{max-width:100%}
 .suri-gate{background:#fff;border:1px dashed var(--brand);border-radius:12px;padding:18px;text-align:center}
 #suriFab{position:fixed;right:20px;bottom:20px;z-index:900;background:linear-gradient(135deg,var(--navy),var(--brand));color:#fff;border:0;border-radius:999px;padding:12px 18px;font-weight:800;box-shadow:0 10px 26px rgba(31,58,95,.35);cursor:pointer;display:flex;align-items:center;gap:8px}
 #suriFab b{background:#fff;color:var(--navy);border-radius:50%;width:24px;height:24px;display:grid;place-items:center;font-size:13px}
+.suri-att{flex:none;width:46px;border:1px solid var(--line);background:#fff;border-radius:10px;font-size:20px;cursor:pointer}
+.suri-att:hover{border-color:var(--brand)}
+.suri-imgs{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.suri-imgs span{position:relative}
+.suri-imgs img{height:64px;border-radius:8px;border:1px solid var(--line);display:block}
+.suri-imgs button{position:absolute;top:-7px;right:-7px;width:20px;height:20px;border-radius:50%;border:0;background:var(--navy);color:#fff;cursor:pointer;line-height:20px;padding:0;font-size:13px}
+.suri-th{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.suri-th img{height:72px;border-radius:6px;border:1px solid rgba(255,255,255,.4)}
+.suri-note{font-size:12.5px;opacity:.8;margin-bottom:4px}
 @media(max-width:640px){.suri-b{max-width:96%}#suriFab span{display:none}}
 </style>
 </head>
@@ -1464,12 +1466,7 @@ img,svg,video{max-width:100%}
 
 <div id="vbar"></div>
 
-<main id="app"><noscript><section style="max-width:760px;margin:48px auto;padding:0 20px;font-family:sans-serif;line-height:1.6">
-<h1>Provynk: The Global Expertise &amp; Talent Network</h1>
-<p>Provynk is a global network for SAP and enterprise technology professionals, the employers who hire them and the consultancies who evaluate them. Find roles, post jobs and build teams.</p>
-<p>Please enable JavaScript to browse jobs, profiles and groups, or to sign in. Questions? Write to <a href="mailto:contactprovynk@gmail.com">contactprovynk@gmail.com</a>.</p>
-<p><a href="https://www.provynk.com/">provynk.com</a> &middot; <a href="https://www.provynk.com/sitemap.xml">Sitemap</a></p>
-</section></noscript></main>
+<main id="app"></main>
 
 <footer><a class="flogo" href="#/" aria-label="Provynk home"><img id="flogo" alt="Provynk: The Global Expertise &amp; Talent Network" ></a><div>© 2026 Provynk. Connecting Exceptional Minds. Transforming Business Outcomes.</div></footer>
 
@@ -4271,14 +4268,14 @@ const SURI_EX = [
   "Prepare me for an SAP FICO interview: 10 questions",
   "Write this week's SteerCo status summary for an S/4 Realize phase"
 ];
-let SURI = { busy: false, msgs: [] };
+let SURI = { busy: false, msgs: [], imgs: [] };
 try { SURI.msgs = JSON.parse(sessionStorage.getItem(SURI_KEY) || "[]"); } catch { SURI.msgs = []; }
-const suriSave = () => { try { sessionStorage.setItem(SURI_KEY, JSON.stringify(SURI.msgs.slice(-20))); } catch {} };
+const suriSave = () => { try { sessionStorage.setItem(SURI_KEY, JSON.stringify(SURI.msgs.slice(-20).map(({ thumbs, ...m }) => m))); } catch {} };
 const suriMd = t => {
   try { if (window.marked && window.DOMPurify) return DOMPurify.sanitize(marked.parse(String(t || ""))); } catch {}
   return `<div style="white-space:pre-wrap">${esc(t)}</div>`;
 };
-const suriBubble = m => `<div class="suri-msg ${m.role == "user" ? "u" : "a"}"><div class="suri-b">${m.role == "user" ? esc(m.content) : suriMd(m.content)
+const suriBubble = m => `<div class="suri-msg ${m.role == "user" ? "u" : "a"}"><div class="suri-b">${m.role == "user" ? (m.thumbs?.length ? `<div class="suri-th">${m.thumbs.map(u => `<img src="${u}" alt="">`).join("")}</div>` : m.nImg ? `<div class="suri-note">📎 ${m.nImg} image${m.nImg > 1 ? "s" : ""} attached</div>` : "") + esc(m.content) : suriMd(m.content)
   + (m.sources?.length ? `<div class="suri-src">Sources: ${m.sources.filter(s => /^https?:\/\//.test(s.url || "")).slice(0, 6).map((s, i) => `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title || "link " + (i + 1))}</a>`).join(" · ")}</div>` : "")}</div></div>`;
 function suriDraw() {
   const box = $("#suriBox"); if (!box) return;
@@ -4297,21 +4294,65 @@ async function suriCall(body) {
   return d;
 }
 const suriLeft = d => { const el = $("#suriLeft"); if (el && d && d.limit != null) el.textContent = `${d.remaining} of ${d.limit} questions left today (${d.plan == "pro" ? "Pro" : "Free"} plan)`; };
+/* screenshots: shrink in the browser (max 1568 px, JPEG) so uploads stay small and fast */
+const SURI_MAXIMG = 3;
+function suriShrink(file) {
+  return new Promise((ok, bad) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      URL.revokeObjectURL(url);
+      const k = Math.min(1, 1568 / Math.max(im.naturalWidth, im.naturalHeight));
+      const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+      const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+      let q = 0.88, du = c.toDataURL("image/jpeg", q);
+      while (du.length > 1400000 && q > 0.4) { q -= 0.15; du = c.toDataURL("image/jpeg", q); }
+      const t = document.createElement("canvas"), tk = Math.min(1, 160 / Math.max(c.width, c.height));
+      t.width = Math.max(1, Math.round(c.width * tk)); t.height = Math.max(1, Math.round(c.height * tk)); t.getContext("2d").drawImage(c, 0, 0, t.width, t.height);
+      ok({ media_type: "image/jpeg", data: du.split(",")[1], thumb: t.toDataURL("image/jpeg", 0.7) });
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); bad(new Error("That file isn't an image Suri can read.")); };
+    im.src = url;
+  });
+}
+function suriImgDraw() {
+  const el = $("#suriImgs"); if (!el) return;
+  el.innerHTML = SURI.imgs.map((m, i) => `<span><img src="${m.thumb}" alt=""><button type="button" title="Remove" onclick="suriImgDel(${i})">×</button></span>`).join("");
+  el.style.display = SURI.imgs.length ? "" : "none";
+}
+window.suriImgDel = i => { SURI.imgs.splice(i, 1); suriImgDraw(); };
+window.suriPick = async files => {
+  if (!me) { authUI("login", "candidate"); return; }
+  for (const f of [...(files || [])]) {
+    if (!/^image\//.test(f.type)) { toast("Only images (screenshots, photos) can be attached for now."); continue; }
+    if (SURI.imgs.length >= SURI_MAXIMG) { toast(`You can attach up to ${SURI_MAXIMG} images per question.`); break; }
+    if (f.size > 20e6) { toast("That image is too large (over 20 MB)."); continue; }
+    try { SURI.imgs.push(await suriShrink(f)); } catch (e) { toast(e.message); }
+  }
+  const fi = $("#suriFile"); if (fi) fi.value = "";
+  suriImgDraw();
+};
 window.suriAsk = async q => {
   const ta = $("#suriQ");
   q = String(q ?? ta?.value ?? "").trim();
+  const imgs = SURI.imgs;
+  if (!q && imgs.length) q = "Please look at the attached screenshot and help me with it.";
   if (!q || SURI.busy) return;
   if (!me) { authUI("login", "candidate"); return; }
   if (ta) ta.value = "";
-  SURI.msgs.push({ role: "user", content: q.slice(0, 12000) });
+  SURI.imgs = []; suriImgDraw();
+  SURI.msgs.push({ role: "user", content: q.slice(0, 12000), nImg: imgs.length || undefined, thumbs: imgs.length ? imgs.map(m => m.thumb) : undefined });
   SURI.busy = true; suriDraw();
   try {
-    const d = await suriCall({ messages: SURI.msgs.slice(-20).map(({ role, content }) => ({ role, content })) });
+    const d = await suriCall({
+      messages: SURI.msgs.slice(-20).map(({ role, content, nImg }, i, a) => ({ role, content: nImg && i < a.length - 1 ? `[I attached ${nImg} image(s) with this earlier message.]\n${content}` : content })),
+      images: imgs.map(({ media_type, data }) => ({ media_type, data }))
+    });
     SURI.msgs.push({ role: "assistant", content: d.answer || "", sources: d.sources || [] });
     suriLeft({ ...d, limit: d.limit ?? SURI.limit }); if (d.limit) SURI.limit = d.limit;
   } catch (e) {
     SURI.msgs.pop();
     if (ta && !ta.value) ta.value = q;
+    if (!SURI.imgs.length) { SURI.imgs = imgs; suriImgDraw(); }
     toast(e.status == 429 ? "You've used today's free questions. They reset at midnight (IST)." : e.message);
   }
   SURI.busy = false; suriSave(); suriDraw();
@@ -4321,16 +4362,25 @@ V.suri = () => {
   setTimeout(async () => {
     suriDraw();
     const ta = $("#suriQ");
-    if (ta) ta.onkeydown = e => { if (e.key == "Enter" && !e.shiftKey) { e.preventDefault(); suriAsk(); } };
+    if (ta) {
+      ta.onkeydown = e => { if (e.key == "Enter" && !e.shiftKey) { e.preventDefault(); suriAsk(); } };
+      ta.onpaste = e => { const f = [...(e.clipboardData?.files || [])].filter(x => /^image\//.test(x.type)); if (f.length) { e.preventDefault(); suriPick(f); } };
+      ta.ondragover = e => e.preventDefault();
+      ta.ondrop = e => { if (e.dataTransfer?.files?.length) { e.preventDefault(); suriPick(e.dataTransfer.files); } };
+    }
+    suriImgDraw();
     if (me) try { const d = await suriCall({ action: "status" }); SURI.limit = d.limit; suriLeft(d); } catch {}
   }, 0);
   return `<div class="page"><div class="suri">
     <div class="suri-hd"><div class="suri-logo">S</div><div><h2>Suri – SAP Expert</h2><p>From blueprint to go-live: answers, documents and decisions for every SAP project phase.</p></div></div>
-    ${me ? "" : `<div class="suri-gate"><p style="margin:0 0 10px"><b>Create a free Provynk account to ask Suri.</b> Free members get 10 questions a day.</p>
+    ${me ? "" : `<div class="suri-gate"><p style="margin:0 0 10px"><b>Create a free Provynk account to ask Suri.</b> Free members get free questions every day.</p>
       <button class="btn" onclick="authUI('signup','candidate')">Sign up free</button> <button class="btn o" onclick="authUI('login','candidate')">Log in</button></div>`}
     <div class="suri-chips">${SURI_EX.map(x => `<button onclick="suriAsk(this.textContent)">${esc(x)}</button>`).join("")}</div>
     <div class="suri-box" id="suriBox"></div>
-    <div class="suri-in"><textarea id="suriQ" maxlength="12000" placeholder="Ask Suri anything about SAP… (Enter to send, Shift+Enter for a new line)"></textarea>
+    <div class="suri-imgs" id="suriImgs" style="display:none"></div>
+    <div class="suri-in"><button type="button" class="suri-att" title="Attach screenshots (up to 3)" onclick="${me ? "document.getElementById('suriFile').click()" : "authUI('login','candidate')"}">📎</button>
+      <input type="file" id="suriFile" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden onchange="suriPick(this.files)">
+      <textarea id="suriQ" maxlength="12000" placeholder="Ask Suri anything about SAP… Attach or paste a screenshot with 📎 (Enter to send, Shift+Enter for a new line)"></textarea>
       <button class="btn" id="suriSend" onclick="suriAsk()">Ask</button></div>
     <div class="suri-ft"><span id="suriLeft">${me ? "" : "Log in to start"}</span><span><a href="#" onclick="suriClear();return false">New chat</a> · Suri can make mistakes. Verify T-codes, notes and config in your system.</span></div>
   </div></div>`;
