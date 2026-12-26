@@ -1463,7 +1463,35 @@ img,svg,video{max-width:100%}
 .suri-dl button{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:4px 11px;font-size:12.5px;cursor:pointer;color:var(--navy);font-weight:600}
 .suri-dl button:hover{border-color:var(--brand);color:var(--brand)}
 .suri-dl button:disabled{opacity:.6;cursor:wait}
-@media(max-width:640px){.suri-b{max-width:96%}#suriFab span{display:none}}
+.suri.wide{max-width:1180px}
+.suri-wrap{display:grid;grid-template-columns:250px 1fr;gap:16px;align-items:start}
+.suri-side{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:12px;position:sticky;top:76px;max-height:78vh;overflow:auto}
+.suri-new{width:100%;background:var(--navy);color:#fff;border:0;border-radius:10px;padding:10px 12px;font-weight:800;cursor:pointer;font-size:14px}
+.suri-new:hover{background:var(--brand)}
+.suri-side h4{margin:14px 4px 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.suri-ci{display:flex;align-items:center;gap:6px;border-radius:8px;padding:7px 8px;cursor:pointer;font-size:13.5px;color:var(--ink)}
+.suri-ci:hover{background:#fff}
+.suri-ci.on{background:#fff;border:1px solid var(--line);font-weight:700}
+.suri-ci span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.suri-ci button{border:0;background:none;color:var(--mut);cursor:pointer;font-size:15px;padding:0 2px;visibility:hidden}
+.suri-ci:hover button{visibility:visible}
+.suri-empty{font-size:12.5px;color:var(--mut);padding:4px 6px}
+.suri-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.suri-top .suri-new{width:auto;padding:8px 14px;display:none}
+.suri-side-t{display:none;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;font-weight:700;color:var(--navy)}
+.suri-mdl{display:inline-flex;border:1px solid var(--line);border-radius:999px;background:#fff;padding:3px;margin-left:auto}
+.suri-mdl button{border:0;background:none;border-radius:999px;padding:6px 12px;cursor:pointer;font-size:13px;color:var(--mut);font-weight:700}
+.suri-mdl button.on{background:var(--navy);color:#fff}
+.suri-start h3{margin:4px 0 6px;font-family:Sora,sans-serif;font-size:19px}
+.suri-start p{margin:0 0 10px;color:var(--mut)}
+.suri-recent{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin:6px 0 14px}
+.suri-recent button{text-align:left;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;font-size:13.5px;color:var(--ink)}
+.suri-recent button:hover{border-color:var(--brand)}
+.suri-recent small{display:block;color:var(--mut);margin-top:3px;font-size:11.5px}
+.suri-tag{display:inline-block;font-size:11px;font-weight:700;color:#B87512;background:#FFF4DF;border-radius:999px;padding:1px 8px;margin-bottom:6px}
+.suri-live{font-size:12.5px;color:var(--mut);margin-top:6px;display:flex;align-items:center;gap:6px}
+@media(max-width:860px){.suri-wrap{grid-template-columns:1fr}.suri-side{display:none;position:static;max-height:none}.suri-side.open{display:block}.suri-side-t{display:inline-block}.suri-top .suri-new{display:inline-block}}
+@media(max-width:640px){.suri-b{max-width:96%}#suriFab span{display:none}.suri-mdl{margin-left:0}}
 </style>
 </head>
 
@@ -4280,9 +4308,10 @@ const SURI_EX = [
   "Prepare me for an SAP FICO interview: 10 questions",
   "Write this week's SteerCo status summary for an S/4 Realize phase"
 ];
-let SURI = { busy: false, msgs: [], imgs: [], docs: [], refs: [], make: false };
-try { SURI.msgs = JSON.parse(sessionStorage.getItem(SURI_KEY) || "[]"); } catch { SURI.msgs = []; }
-const suriSave = () => { try { sessionStorage.setItem(SURI_KEY, JSON.stringify(SURI.msgs.slice(-20).map(({ thumbs, ...m }) => m))); } catch {} };
+let SURI = { busy: false, msgs: [], imgs: [], docs: [], refs: [], make: false, chatId: null, chats: null, live: "", liveStatus: "", model: "opus", side: false };
+try { const c = JSON.parse(sessionStorage.getItem(SURI_KEY) || "null"); if (Array.isArray(c)) SURI.msgs = c; else if (c) { SURI.msgs = c.msgs || []; SURI.chatId = c.chatId || null; } } catch { SURI.msgs = []; }
+try { if (localStorage.getItem("suri_model") == "sonnet") SURI.model = "sonnet"; } catch {}
+const suriSave = () => { try { sessionStorage.setItem(SURI_KEY, JSON.stringify({ chatId: SURI.chatId, msgs: SURI.msgs.slice(-20).map(({ thumbs, ...m }) => m) })); } catch {} };
 const suriMd = t => {
   try { if (window.marked && window.DOMPurify) return DOMPurify.sanitize(marked.parse(String(t || ""))); } catch {}
   return `<div style="white-space:pre-wrap">${esc(t)}</div>`;
@@ -4460,16 +4489,56 @@ window.suriDl = async (i, kind) => {
 };
 const suriDlBar = (m, i) => m.role == "assistant" && i != null && m.content && m.content.length > 80 ? `<div class="suri-dl">Download as
   <button type="button" data-dl="${i}-pptx" onclick="suriDl(${i},'pptx')">PowerPoint</button><button type="button" data-dl="${i}-docx" onclick="suriDl(${i},'docx')">Word</button>${/\n\s*\|?\s*:?-{3,}/.test(m.content) ? `<button type="button" data-dl="${i}-xlsx" onclick="suriDl(${i},'xlsx')">Excel</button>` : ""}</div>` : "";
-const suriBubble = (m, i) => `<div class="suri-msg ${m.role == "user" ? "u" : "a"}"><div class="suri-b">${m.role == "user" ? (m.thumbs?.length ? `<div class="suri-th">${m.thumbs.map(u => `<img src="${u}" alt="">`).join("")}</div>` : m.nImg ? `<div class="suri-note">📎 ${m.nImg} image${m.nImg > 1 ? "s" : ""} attached</div>` : "") + (m.att?.length ? `<div class="suri-note">📄 ${m.att.map(esc).join(", ")}</div>` : "") + esc(m.content) : suriMd(m.content)
-  + (m.sources?.length ? `<div class="suri-src">Sources: ${m.sources.filter(s => /^https?:\/\//.test(s.url || "")).slice(0, 6).map((s, i) => `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title || "link " + (i + 1))}</a>`).join(" · ")}</div>` : "") + (m.files?.length ? `<div class="suri-files">${m.files.map(f => `<a class="suri-file" href="${esc(f.url)}" target="_blank" rel="noopener" download="${esc(f.name)}">⬇ ${esc(f.name)}</a>`).join("")}<div class="suri-note">Links work for 24 hours. Ask for changes and Suri will edit this file.</div></div>` : suriDlBar(m, i))}</div></div>`;
+const suriBubble = (m, i) => `<div class="suri-msg ${m.role == "user" ? "u" : "a"}"><div class="suri-b">${m.role == "user" ? (m.thumbs?.length ? `<div class="suri-th">${m.thumbs.map(u => `<img src="${u}" alt="">`).join("")}</div>` : m.nImg ? `<div class="suri-note">📎 ${m.nImg} image${m.nImg > 1 ? "s" : ""} attached</div>` : "") + (m.att?.length ? `<div class="suri-note">📄 ${m.att.map(esc).join(", ")}</div>` : "") + esc(m.content) : (m.model == "sonnet" ? `<span class="suri-tag" style="color:var(--mut);background:var(--bg)">⚡ Quick</span>` : m.model == "opus" ? `<span class="suri-tag">★ Expert</span>` : "") + suriMd(m.content)
+  + (m.sources?.length ? `<div class="suri-src">Sources: ${m.sources.filter(s => /^https?:\/\//.test(s.url || "")).slice(0, 6).map((s, i) => `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title || "link " + (i + 1))}</a>`).join(" · ")}</div>` : "") + (m.files?.length ? `<div class="suri-files">${m.files.map(f => f.url ? `<a class="suri-file" href="${esc(f.url)}" target="_blank" rel="noopener" download="${esc(f.name)}">⬇ ${esc(f.name)}</a>` : `<div class="suri-note">📄 ${esc(f.name)} (download expired after 2 days; ask Suri to create it again)</div>`).join("")}${m.files.some(f => f.url) ? `<div class="suri-note">Links work for 24 hours. Ask for changes and Suri will edit this file.</div>` : ""}</div>` : suriDlBar(m, i))}</div></div>`;
+const suriAgo = t => { const d = (Date.now() - t) / 1000; return d < 3600 ? Math.max(1, Math.round(d / 60)) + " min ago" : d < 86400 ? Math.round(d / 3600) + " h ago" : d < 7 * 86400 ? Math.round(d / 86400) + " days ago" : new Date(t).toLocaleDateString("en-IN", { day: "numeric", month: "short" }); };
+function suriStart() {
+  const rec = (SURI.chats || []).slice(0, 6);
+  return `<div class="suri-start"><h3>Hi${me ? " " + esc(firstName(P?.name)) : ""}, what are we working on today?</h3>
+    <p>I'm <b>Suri</b>, your AI consultant for SAP projects: configuration, T-codes, Fiori apps, S/4HANA transformation, Activate deliverables, status reports, decks and documents.</p>
+    ${rec.length ? `<h4 style="margin:10px 0 4px;font-size:13px;color:var(--mut)">Continue a recent chat</h4><div class="suri-recent">${rec.map(c => `<button type="button" onclick="suriOpen('${c.id}')">${esc(c.title)}<small>${suriAgo(c.updated)}</small></button>`).join("")}</div>` : ""}
+    <h4 style="margin:10px 0 4px;font-size:13px;color:var(--mut)">Or try</h4>
+    <div class="suri-chips" style="margin-top:4px">${SURI_EX.map(x => `<button onclick="suriAsk(this.textContent)">${esc(x)}</button>`).join("")}</div></div>`;
+}
+let suriRaf = 0;
 function suriDraw() {
   const box = $("#suriBox"); if (!box) return;
-  box.innerHTML = (SURI.msgs.length ? SURI.msgs.map(suriBubble).join("")
-    : `<div class="suri-msg a"><div class="suri-b">Hi${me ? " " + firstName(P?.name) : ""}, I'm <b>Suri</b>, your AI consultant for SAP projects. Ask me about configuration, T-codes, Fiori apps, S/4HANA transformation, Activate deliverables, project status, documents or interview prep.</div></div>`)
-    + (SURI.busy ? `<div class="suri-msg a"><div class="suri-b"><span class="suri-dots"><span></span><span></span><span></span></span> ${SURI.busy == "file" ? "Suri is creating your file. This usually takes 1–4 minutes, please keep this page open…" : "Suri is thinking…"}</div></div>` : "");
-  box.scrollTop = box.scrollHeight;
+  const live = SURI.busy ? `<div class="suri-msg a"><div class="suri-b">${SURI.live ? suriMd(SURI.live) : ""}<div class="suri-live"><span class="suri-dots"><span></span><span></span><span></span></span> ${esc(SURI.liveStatus || (SURI.busy == "file" ? "Suri is creating your file. This usually takes 1–4 minutes, please keep this page open…" : SURI.live ? "Writing…" : "Suri is thinking…"))}</div></div></div>` : "";
+  box.innerHTML = (SURI.msgs.length ? SURI.msgs.map(suriBubble).join("") : suriStart()) + live;
+  if (SURI.busy || SURI.msgs.length) box.scrollTop = box.scrollHeight; else box.scrollTop = 0;
   const b = $("#suriSend"); if (b) b.disabled = SURI.busy;
 }
+const suriDrawSoon = () => { if (!suriRaf) suriRaf = requestAnimationFrame(() => { suriRaf = 0; suriDraw(); }); };
+function suriSideDraw() {
+  const el = $("#suriList"); if (!el) return;
+  if (!me) { el.innerHTML = `<div class="suri-empty">Log in to save your chats.</div>`; return; }
+  if (SURI.chats == null) { el.innerHTML = `<div class="suri-empty">Loading…</div>`; return; }
+  el.innerHTML = SURI.chats.length ? SURI.chats.map(c => `<div class="suri-ci${c.id == SURI.chatId ? " on" : ""}" onclick="suriOpen('${c.id}')" title="${esc(c.title)}"><span>${esc(c.title)}</span><button type="button" title="Delete chat" onclick="event.stopPropagation();suriDel('${c.id}')">×</button></div>`).join("")
+    : `<div class="suri-empty">Your chats will appear here.</div>`;
+}
+async function suriLoadChats() {
+  if (!me) return;
+  try { SURI.chats = (await suriCall({ action: "list_chats" })).chats || []; } catch { SURI.chats = SURI.chats || []; }
+  suriSideDraw(); if (!SURI.msgs.length && !SURI.busy) suriDraw();
+}
+window.suriOpen = async id => {
+  if (SURI.busy) { toast("Please wait for Suri to finish."); return; }
+  try {
+    const d = await suriCall({ action: "get_chat", chatId: id });
+    SURI.chatId = id; SURI.msgs = d.msgs || []; SURI.docs = []; SURI.imgs = []; SURI.make = false;
+    const lastFiles = [...SURI.msgs].reverse().find(m => m.files?.length)?.files?.filter(f => f.url && f.key) || [];
+    SURI.refs = lastFiles.map(({ key, name }) => ({ key, name }));
+    SURI.side = false; suriSave(); suriDraw(); suriSideDraw(); suriImgDraw(); suriDocDraw(); suriSideToggle(false);
+  } catch (e) { toast(e.message); }
+};
+window.suriDel = async id => {
+  if (!confirm("Delete this chat? This can't be undone.")) return;
+  try { await suriCall({ action: "delete_chat", chatId: id }); } catch (e) { toast(e.message); return; }
+  SURI.chats = (SURI.chats || []).filter(c => c.id != id);
+  if (SURI.chatId == id) suriClear(); else suriSideDraw();
+};
+window.suriSideToggle = v => { const el = $("#suriSide"); if (!el) return; SURI.side = v ?? !SURI.side; el.classList.toggle("open", SURI.side); };
+window.suriSetModel = m => { SURI.model = m == "opus" ? "opus" : "sonnet"; try { localStorage.setItem("suri_model", SURI.model); } catch {} document.querySelectorAll(".suri-mdl button").forEach(b => b.classList.toggle("on", b.dataset.m == SURI.model)); };
 async function suriCall(body) {
   if (!SURI_API.startsWith("https://")) throw Object.assign(new Error("Suri is being set up. Please try again soon."), { soft: true });
   const tok = await me.getIdToken();
@@ -4477,6 +4546,29 @@ async function suriCall(body) {
   let d = {}; try { d = await r.json(); } catch {}
   if (!r.ok) throw Object.assign(new Error(d.error || "Suri could not answer right now. Please try again."), { status: r.status, d });
   return d;
+}
+/* Chat answers stream as NDJSON lines: {type:"text"|"status"|"done"|"error", ...}. Plain JSON (old backend or errors) also works. */
+async function suriStream(body, on) {
+  if (!SURI_API.startsWith("https://")) throw Object.assign(new Error("Suri is being set up. Please try again soon."), { soft: true });
+  const tok = await me.getIdToken();
+  const r = await fetch(SURI_API, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok }, body: JSON.stringify(body) });
+  const ct = r.headers.get("content-type") || "";
+  if (!/ndjson/.test(ct) || !r.body) {
+    let d = {}; try { d = JSON.parse(await r.text()); } catch {}
+    if (!r.ok || d.error) throw Object.assign(new Error(d.error || "Suri could not answer right now. Please try again."), { status: r.status, d });
+    return d;
+  }
+  const rd = r.body.getReader(), dec = new TextDecoder();
+  let buf = "", done = null;
+  const line = l => { if (!l.trim()) return; let e; try { e = JSON.parse(l); } catch { return; } if (e.type == "done") done = e; else if (e.type == "error") throw Object.assign(new Error(e.error || "Suri could not answer right now."), { status: 500 }); else on(e); };
+  for (;;) {
+    const { value, done: end } = await rd.read();
+    if (value) { buf += dec.decode(value, { stream: true }); const parts = buf.split("\n"); buf = parts.pop(); parts.forEach(line); }
+    if (end) break;
+  }
+  line(buf);
+  if (!done) throw new Error("The connection dropped before Suri finished. Please try again.");
+  return done;
 }
 const suriLeft = d => {
   if (d?.docLimit != null) SURI.doc = { docLimit: d.docLimit, docRemaining: d.docRemaining };
@@ -4558,14 +4650,24 @@ window.suriAsk = async q => {
   if (ta) ta.value = "";
   SURI.imgs = []; SURI.docs = []; SURI.make = false; suriImgDraw(); suriDocDraw();
   SURI.msgs.push({ role: "user", content: q.slice(0, 12000), nImg: imgs.length || undefined, thumbs: imgs.length ? imgs.map(m => m.thumb) : undefined, att: [...refs, ...docs].map(d => d.name) });
-  SURI.busy = make ? "file" : true; suriDraw();
+  SURI.busy = make ? "file" : true; SURI.live = ""; SURI.liveStatus = ""; suriDraw();
   try {
-    const d = await suriCall({
+    const d = await suriStream({
+      model: SURI.model, chatId: SURI.chatId || undefined,
       messages: SURI.msgs.slice(-20).map(({ role, content, nImg, files }, i, a) => ({ role, content: (nImg && i < a.length - 1 ? `[I attached ${nImg} image(s) with this earlier message.]\n` : "") + (files?.length ? `[Files you created for me: ${files.map(f => f.name).join(", ")}]\n` : "") + content })),
       images: imgs.map(({ media_type, data }) => ({ media_type, data })),
       ...(make ? { make: true, files: [...refs, ...docs].map(({ key, name }) => ({ key, name })) } : {})
+    }, e => {
+      if (e.type == "text") { SURI.live += e.text; SURI.liveStatus = ""; }
+      else if (e.type == "status") { SURI.liveStatus = e.text; if (SURI.live && !/\n\n$/.test(SURI.live)) SURI.live += "\n\n"; }
+      suriDrawSoon();
     });
-    SURI.msgs.push({ role: "assistant", content: d.answer || "", sources: d.sources || [], files: d.files?.length ? d.files : undefined });
+    SURI.msgs.push({ role: "assistant", content: d.answer || "", sources: d.sources || [], files: d.files?.length ? d.files : undefined, model: d.model });
+    if (d.chat?.id) {
+      SURI.chatId = d.chat.id;
+      const list = (SURI.chats || []).filter(c => c.id != d.chat.id); list.unshift({ id: d.chat.id, title: d.chat.title, updated: Date.now() }); SURI.chats = list;
+      suriSideDraw();
+    }
     if (d.files?.length) { SURI.refs = d.files.map(({ key, name }) => ({ key, name })); suriDocDraw(); }
     if (d.docLimit != null) { SURI.doc = { docLimit: d.docLimit, docRemaining: d.docRemaining }; }
     suriLeft({ ...d, limit: d.limit ?? SURI.limit }); if (d.limit) SURI.limit = d.limit;
@@ -4576,9 +4678,14 @@ window.suriAsk = async q => {
     if (!SURI.docs.length && docs.length) { SURI.docs = docs; SURI.make = true; suriDocDraw(); }
     toast(e.status == 429 ? (make ? e.message : "You've used today's free questions. They reset at midnight (IST).") : e.message);
   }
-  SURI.busy = false; suriSave(); suriDraw();
+  SURI.busy = false; SURI.live = ""; SURI.liveStatus = ""; suriSave(); suriDraw();
 };
-window.suriClear = () => { SURI.msgs = []; SURI.refs = []; SURI.docs = []; SURI.make = false; suriSave(); suriDraw(); suriDocDraw(); };
+window.suriClear = () => {
+  if (SURI.busy) { toast("Please wait for Suri to finish."); return; }
+  SURI.msgs = []; SURI.refs = []; SURI.docs = []; SURI.imgs = []; SURI.make = false; SURI.chatId = null;
+  suriSave(); suriDraw(); suriDocDraw(); suriImgDraw(); suriSideDraw(); suriSideToggle(false);
+  const ta = $("#suriQ"); if (ta) { ta.value = ""; ta.focus(); }
+};
 V.suri = () => {
   setTimeout(async () => {
     suriDraw();
@@ -4589,14 +4696,18 @@ V.suri = () => {
       ta.ondragover = e => e.preventDefault();
       ta.ondrop = e => { if (e.dataTransfer?.files?.length) { e.preventDefault(); suriPick(e.dataTransfer.files); } };
     }
-    suriImgDraw(); suriDocDraw();
-    if (me) try { const d = await suriCall({ action: "status" }); SURI.limit = d.limit; suriLeft(d); } catch {}
+    suriImgDraw(); suriDocDraw(); suriSideDraw();
+    if (me) { suriLoadChats(); try { const d = await suriCall({ action: "status" }); SURI.limit = d.limit; suriLeft(d); } catch {} }
   }, 0);
-  return `<div class="page"><div class="suri">
+  return `<div class="page"><div class="suri wide">
     <div class="suri-hd"><div class="suri-logo">S</div><div><h2>Suri – SAP Expert</h2><p>From blueprint to go-live: answers, documents and decisions for every SAP project phase.</p></div></div>
     ${me ? "" : `<div class="suri-gate"><p style="margin:0 0 10px"><b>Create a free Provynk account to ask Suri.</b> Free members get free questions every day.</p>
       <button class="btn" onclick="authUI('signup','candidate')">Sign up free</button> <button class="btn o" onclick="authUI('login','candidate')">Log in</button></div>`}
-    <div class="suri-chips">${SURI_EX.map(x => `<button onclick="suriAsk(this.textContent)">${esc(x)}</button>`).join("")}</div>
+    <div class="suri-wrap">
+    <aside class="suri-side${SURI.side ? " open" : ""}" id="suriSide"><button type="button" class="suri-new" onclick="suriClear()">＋ New chat</button><h4>Your chats</h4><div id="suriList"></div></aside>
+    <div class="suri-main">
+    <div class="suri-top"><button type="button" class="suri-new" onclick="suriClear()">＋ New chat</button><button type="button" class="suri-side-t" onclick="suriSideToggle()">☰ Chats</button>
+      <div class="suri-mdl" role="group" aria-label="Model"><button type="button" data-m="sonnet" class="${SURI.model == "sonnet" ? "on" : ""}" onclick="suriSetModel('sonnet')" title="Quick: faster answers for everyday questions">⚡ Quick</button><button type="button" data-m="opus" class="${SURI.model == "opus" ? "on" : ""}" onclick="suriSetModel('opus')" title="Expert: our best answers and documents, a little slower">★ Expert</button></div></div>
     <div class="suri-box" id="suriBox"></div>
     <div class="suri-imgs" id="suriImgs" style="display:none"></div>
     <div class="suri-docs" id="suriDocs"></div>
@@ -4604,7 +4715,8 @@ V.suri = () => {
       <input type="file" id="suriFile" accept="image/png,image/jpeg,image/webp,image/gif,.pptx,.docx,.xlsx,.pdf,.csv,.txt,.md" multiple hidden onchange="suriPick(this.files)">
       <textarea id="suriQ" maxlength="12000" placeholder="Ask Suri anything about SAP, or ask for a deck, document or Excel. Attach a screenshot or your template with 📎 (Enter to send)"></textarea>
       <button class="btn" id="suriSend" onclick="suriAsk()">Ask</button></div>
-    <div class="suri-ft"><span id="suriLeft">${me ? "" : "Log in to start"}</span><span><a href="#" onclick="suriClear();return false">New chat</a> · Suri can make mistakes. Verify T-codes, notes and config in your system.</span></div>
+    <div class="suri-ft"><span id="suriLeft">${me ? "" : "Log in to start"}</span><span>Suri can make mistakes. Verify T-codes, notes and config in your system.</span></div>
+    </div></div>
   </div></div>`;
 };
 function suriFab() {
