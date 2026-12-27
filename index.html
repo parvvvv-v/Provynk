@@ -1482,6 +1482,8 @@ img,svg,video{max-width:100%}
 .suri-mdl{display:inline-flex;border:1px solid var(--line);border-radius:999px;background:#fff;padding:3px;margin-left:auto}
 .suri-mdl button{border:0;background:none;border-radius:999px;padding:6px 12px;cursor:pointer;font-size:13px;color:var(--mut);font-weight:700}
 .suri-mdl button.on{background:var(--navy);color:#fff}
+.suri-mdl button.soon{opacity:.5;cursor:not-allowed;display:inline-flex;align-items:center;gap:6px}
+.suri-soon{font-style:normal;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.3px;background:#FFF4DF;color:#B87512;border-radius:999px;padding:1px 6px}
 .suri-start h3{margin:4px 0 6px;font-family:Sora,sans-serif;font-size:19px}
 .suri-h4{margin:14px 0 4px;font-size:13px;color:var(--mut)}
 .suri-int{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:10px;margin:8px 0 4px}
@@ -4333,9 +4335,11 @@ const SURI_MODES = [
     tags: [["Explain a topic", "Explain simply, with an example: "], ["Mock interview", "Give me a mock interview for an SAP  consultant role, one question at a time."], ["Top 10 questions", "Top 10 interview questions with model answers for SAP "], ["Certification path", "Which SAP certification should I take next for my profile, and how do I prepare?"]] },
 ];
 const suriModeOf = id => SURI_MODES.find(m => m.id == id) || null;
-let SURI = { busy: false, msgs: [], imgs: [], docs: [], refs: [], make: false, chatId: null, chats: null, live: "", liveStatus: "", model: "opus", side: false, mode: null };
+/* Expert (best model) is switched off until the full launch. Set to true to turn it back on. */
+const SURI_EXPERT_ON = false;
+let SURI = { busy: false, msgs: [], imgs: [], docs: [], refs: [], make: false, chatId: null, chats: null, live: "", liveStatus: "", model: SURI_EXPERT_ON ? "opus" : "sonnet", side: false, mode: null };
 try { const c = JSON.parse(sessionStorage.getItem(SURI_KEY) || "null"); if (Array.isArray(c)) SURI.msgs = c; else if (c) { SURI.msgs = c.msgs || []; SURI.chatId = c.chatId || null; SURI.mode = suriModeOf(c.mode)?.id || null; } } catch { SURI.msgs = []; }
-try { if (localStorage.getItem("suri_model") == "sonnet") SURI.model = "sonnet"; } catch {}
+try { if (SURI_EXPERT_ON && localStorage.getItem("suri_model") == "sonnet") SURI.model = "sonnet"; } catch {}
 const suriSave = () => { try { sessionStorage.setItem(SURI_KEY, JSON.stringify({ chatId: SURI.chatId, mode: SURI.mode, msgs: SURI.msgs.slice(-20).map(({ thumbs, ...m }) => m) })); } catch {} };
 const suriMd = t => {
   try { if (window.marked && window.DOMPurify) return DOMPurify.sanitize(marked.parse(String(t || ""))); } catch {}
@@ -4595,7 +4599,9 @@ window.suriDel = async id => {
   if (SURI.chatId == id) suriClear(); else suriSideDraw();
 };
 window.suriSideToggle = v => { const el = $("#suriSide"); if (!el) return; SURI.side = v ?? !SURI.side; el.classList.toggle("open", SURI.side); };
-window.suriSetModel = m => { SURI.model = m == "opus" ? "opus" : "sonnet"; try { localStorage.setItem("suri_model", SURI.model); } catch {} document.querySelectorAll(".suri-mdl button").forEach(b => b.classList.toggle("on", b.dataset.m == SURI.model)); };
+window.suriSetModel = m => {
+  if (m == "opus" && !SURI_EXPERT_ON) { toast("★ Expert, our most advanced answers and documents, arrives with the full launch. Quick is on for now."); return; }
+  SURI.model = m == "opus" ? "opus" : "sonnet"; try { localStorage.setItem("suri_model", SURI.model); } catch {} document.querySelectorAll(".suri-mdl button").forEach(b => b.classList.toggle("on", b.dataset.m == SURI.model)); };
 async function suriCall(body) {
   if (!SURI_API.startsWith("https://")) throw Object.assign(new Error("Suri is being set up. Please try again soon."), { soft: true });
   const tok = await me.getIdToken();
@@ -4765,7 +4771,7 @@ V.suri = () => {
     <aside class="suri-side${SURI.side ? " open" : ""}" id="suriSide"><button type="button" class="suri-new" onclick="suriClear()">＋ New chat</button><h4>Your chats</h4><div id="suriList"></div></aside>
     <div class="suri-main">
     <div class="suri-top"><button type="button" class="suri-new" onclick="suriClear()">＋ New chat</button><button type="button" class="suri-side-t" onclick="suriSideToggle()">☰ Chats</button><span id="suriPill"></span>
-      <div class="suri-mdl" role="group" aria-label="Model"><button type="button" data-m="sonnet" class="${SURI.model == "sonnet" ? "on" : ""}" onclick="suriSetModel('sonnet')" title="Quick: faster answers for everyday questions">⚡ Quick</button><button type="button" data-m="opus" class="${SURI.model == "opus" ? "on" : ""}" onclick="suriSetModel('opus')" title="Expert: our best answers and documents, a little slower">★ Expert</button></div></div>
+      <div class="suri-mdl" role="group" aria-label="Model"><button type="button" data-m="sonnet" class="${SURI.model == "sonnet" ? "on" : ""}" onclick="suriSetModel('sonnet')" title="Quick: faster answers for everyday questions">⚡ Quick</button><button type="button" data-m="opus" class="${SURI.model == "opus" ? "on" : ""}${SURI_EXPERT_ON ? "" : " soon"}" ${SURI_EXPERT_ON ? "" : 'aria-disabled="true"'} onclick="suriSetModel('opus')" title="${SURI_EXPERT_ON ? "Expert: our best answers and documents, a little slower" : "Expert: our most advanced answers and documents. Coming with the full launch"}">★ Expert${SURI_EXPERT_ON ? "" : '<em class="suri-soon">Coming soon</em>'}</button></div></div>
     <div class="suri-box" id="suriBox"></div>
     <div class="suri-imgs" id="suriImgs" style="display:none"></div>
     <div class="suri-docs" id="suriDocs"></div>
