@@ -1483,6 +1483,18 @@ img,svg,video{max-width:100%}
 .suri-mdl button{border:0;background:none;border-radius:999px;padding:6px 12px;cursor:pointer;font-size:13px;color:var(--mut);font-weight:700}
 .suri-mdl button.on{background:var(--navy);color:#fff}
 .suri-start h3{margin:4px 0 6px;font-family:Sora,sans-serif;font-size:19px}
+.suri-h4{margin:14px 0 4px;font-size:13px;color:var(--mut)}
+.suri-int{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:10px;margin:8px 0 4px}
+.suri-int button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 13px;cursor:pointer;color:var(--ink);transition:border-color .2s,box-shadow .2s,transform .2s}
+.suri-int button:hover{border-color:var(--brand);box-shadow:0 6px 16px rgba(31,58,95,.12);transform:translateY(-2px)}
+.suri-int b{font-size:14px;color:var(--navy)}
+.suri-int small{font-size:12px;color:var(--mut);line-height:1.35}
+.suri-mi{font-size:22px;line-height:1}
+.suri-mh{display:flex;align-items:center;gap:12px}
+.suri-mh h3{margin:0}.suri-mh p{margin:2px 0 0}
+.suri-chg{margin-left:auto;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;cursor:pointer;font-size:12.5px;color:var(--navy);font-weight:700;white-space:nowrap}
+.suri-pill{display:inline-flex;align-items:center;gap:6px;background:#EEF2FB;color:var(--navy);border-radius:999px;padding:5px 6px 5px 12px;font-size:13px;font-weight:700}
+.suri-pill button{border:0;background:#fff;border-radius:50%;width:20px;height:20px;line-height:20px;padding:0;cursor:pointer;color:var(--mut)}
 .suri-start p{margin:0 0 10px;color:var(--mut)}
 .suri-recent{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin:6px 0 14px}
 .suri-recent button{text-align:left;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;font-size:13.5px;color:var(--ink)}
@@ -1491,7 +1503,7 @@ img,svg,video{max-width:100%}
 .suri-tag{display:inline-block;font-size:11px;font-weight:700;color:#B87512;background:#FFF4DF;border-radius:999px;padding:1px 8px;margin-bottom:6px}
 .suri-live{font-size:12.5px;color:var(--mut);margin-top:6px;display:flex;align-items:center;gap:6px}
 @media(max-width:860px){.suri-wrap{grid-template-columns:1fr}.suri-side{display:none;position:static;max-height:none}.suri-side.open{display:block}.suri-side-t{display:inline-block}.suri-top .suri-new{display:inline-block}}
-@media(max-width:640px){.suri-b{max-width:96%}#suriFab span{display:none}.suri-mdl{margin-left:0}}
+@media(max-width:640px){.suri-int{grid-template-columns:1fr 1fr;gap:8px}.suri-int button{padding:10px}.suri-int small{display:none}.suri-b{max-width:96%}#suriFab span{display:none}.suri-mdl{margin-left:0}}
 </style>
 </head>
 
@@ -4301,17 +4313,30 @@ V.blog = () => { setTimeout(() => renderNews("sap", $("#bgrid")), 0); return `<d
 /* After you create the Lambda Function URL, paste it here (keep the quotes). */
 const SURI_API = "https://qkxbftcdelw5yterilidlvykpy0ayyxh.lambda-url.ap-southeast-2.on.aws/";
 const SURI_KEY = "suri_chat_v1";
-const SURI_EX = [
-  "Compare Brownfield vs Bluefield for an ECC 6.0 EHP8 landscape",
-  "Draft a Fit-to-Standard agenda for Order-to-Cash",
-  "Debug a GR/IR clearing issue in S/4HANA",
-  "Prepare me for an SAP FICO interview: 10 questions",
-  "Write this week's SteerCo status summary for an S/4 Realize phase"
+/* What users can do with Suri: one card per intent on the start page. Each tag fills the box with a starter the user completes. */
+const SURI_MODES = [
+  { id: "error", icon: "🛠", t: "Fix an SAP error", d: "Dumps, messages, failed jobs and IDocs on any SAP version", ph: "Paste the error message or attach a screenshot. Add your SAP version if you know it.",
+    tags: [["Error message", "Help me fix this SAP error message: "], ["Short dump (ST22)", "Analyse this ST22 short dump and tell me the cause and the fix: "], ["Failed IDoc or interface", "My IDoc / interface is failing with this status and message: "], ["Posting error", "I get this error when posting: "], ["Slow report or job", "This report / background job is running slow. Details: "]] },
+  { id: "solution", icon: "💡", t: "Solve a business need", d: "Turn a business problem into an SAP-ready solution", ph: "Describe the business need, who it affects and your SAP landscape.",
+    tags: [["Requirement to solution", "Our business needs the following. Suggest the best SAP solution, functional and technical: "], ["Fit-gap check", "Is this requirement standard in SAP S/4HANA, or a gap? Requirement: "], ["Clean-core extension", "What is the clean-core way to build this enhancement: "], ["Improve a process", "Our process is slow or manual today. Suggest how SAP can improve it: "], ["Compare options", "Compare the SAP options for this need and recommend one: "]] },
+  { id: "architect", icon: "🏛", t: "Design the solution", d: "Architecture, design options and architect decks", ph: "Tell Suri the scope, systems and goals. Ask for a deck if you need one.",
+    tags: [["Architecture deck", "Create a solution architecture deck for: "], ["Integration design", "Design the integration between SAP S/4HANA and: "], ["Target landscape", "Propose a target SAP landscape for: "], ["Design decision (KDD)", "Write a key design decision with options and a recommendation for: "], ["BTP extension", "Design a BTP side-by-side extension for: "]] },
+  { id: "config", icon: "⚙", t: "Configuration guide", d: "Step-by-step setup with paths, T-codes and tests", ph: "Name the process or setting to configure, and your SAP version.",
+    tags: [["Configure a process", "Give me a step-by-step configuration guide for: "], ["Pricing", "Step-by-step configuration of SD pricing for: "], ["Output management", "How do I configure output management in S/4HANA for: "], ["Credit management", "Step-by-step setup of credit management in S/4HANA"], ["Account determination", "Explain and configure account determination for: "]] },
+  { id: "pmo", icon: "📊", t: "Project & PMO", d: "Status reports, steering decks, plans and trackers", ph: "Share the phase, dates, progress and risks. Suri will build the report, deck or tracker.",
+    tags: [["Weekly status report", "Write this week's status report (WSR) for my SAP project. Phase: , progress: , risks: "], ["Steering deck", "Create a steering committee deck for my S/4HANA project. Phase: , status: , decisions needed: "], ["Project plan in Excel", "Create an Excel project plan for an S/4HANA implementation. Start date: , go-live: "], ["RAID log", "Create a RAID log in Excel for my SAP project with these items: "], ["Cutover plan", "Create a cutover plan for go-live on: "]] },
+  { id: "career", icon: "💼", t: "Career & jobs", d: "Find SAP jobs, hidden roles, resume and JD review", ph: "Tell Suri the role and country you want, or attach your resume or a job description with 📎.",
+    tags: [["Find jobs for me", "Find current SAP jobs that match my profile. Target role: , country or region: , work mode (onsite / hybrid / remote): "], ["Hidden opportunities", "Find hidden SAP opportunities (companies starting SAP programmes that may hire soon) for my profile in: "], ["Review my resume", "Review my attached resume for SAP roles. Score it and suggest improvements."], ["Match me to a job", "Compare my profile with this job description and score the fit: "], ["Plan my next role", "Based on my profile, what should my next SAP role be and how do I get there?"]] },
+  { id: "transform", icon: "🔄", t: "Migrate or upgrade", d: "ECC to S/4HANA, upgrades, data migration, cutover", ph: "Share your current system, target and timeline.",
+    tags: [["Choose the approach", "Greenfield, brownfield or selective transition for our ECC landscape? Details: "], ["Readiness checklist", "Give me an S/4HANA conversion readiness checklist"], ["Data migration plan", "Create a data migration plan using the Migration Cockpit for: "], ["Upgrade plan", "Plan an S/4HANA release upgrade from  to "], ["Custom code", "How do we assess and adapt custom code for S/4HANA?"]] },
+  { id: "learn", icon: "🎓", t: "Learn & prepare", d: "Concepts, certification and interview practice", ph: "Ask about any SAP topic, or ask Suri to interview you.",
+    tags: [["Explain a topic", "Explain simply, with an example: "], ["Mock interview", "Give me a mock interview for an SAP  consultant role, one question at a time."], ["Top 10 questions", "Top 10 interview questions with model answers for SAP "], ["Certification path", "Which SAP certification should I take next for my profile, and how do I prepare?"]] },
 ];
-let SURI = { busy: false, msgs: [], imgs: [], docs: [], refs: [], make: false, chatId: null, chats: null, live: "", liveStatus: "", model: "opus", side: false };
-try { const c = JSON.parse(sessionStorage.getItem(SURI_KEY) || "null"); if (Array.isArray(c)) SURI.msgs = c; else if (c) { SURI.msgs = c.msgs || []; SURI.chatId = c.chatId || null; } } catch { SURI.msgs = []; }
+const suriModeOf = id => SURI_MODES.find(m => m.id == id) || null;
+let SURI = { busy: false, msgs: [], imgs: [], docs: [], refs: [], make: false, chatId: null, chats: null, live: "", liveStatus: "", model: "opus", side: false, mode: null };
+try { const c = JSON.parse(sessionStorage.getItem(SURI_KEY) || "null"); if (Array.isArray(c)) SURI.msgs = c; else if (c) { SURI.msgs = c.msgs || []; SURI.chatId = c.chatId || null; SURI.mode = suriModeOf(c.mode)?.id || null; } } catch { SURI.msgs = []; }
 try { if (localStorage.getItem("suri_model") == "sonnet") SURI.model = "sonnet"; } catch {}
-const suriSave = () => { try { sessionStorage.setItem(SURI_KEY, JSON.stringify({ chatId: SURI.chatId, msgs: SURI.msgs.slice(-20).map(({ thumbs, ...m }) => m) })); } catch {} };
+const suriSave = () => { try { sessionStorage.setItem(SURI_KEY, JSON.stringify({ chatId: SURI.chatId, mode: SURI.mode, msgs: SURI.msgs.slice(-20).map(({ thumbs, ...m }) => m) })); } catch {} };
 const suriMd = t => {
   try { if (window.marked && window.DOMPurify) return DOMPurify.sanitize(marked.parse(String(t || ""))); } catch {}
   return `<div style="white-space:pre-wrap">${esc(t)}</div>`;
@@ -4493,12 +4518,44 @@ const suriBubble = (m, i) => `<div class="suri-msg ${m.role == "user" ? "u" : "a
   + (m.sources?.length ? `<div class="suri-src">Sources: ${m.sources.filter(s => /^https?:\/\//.test(s.url || "")).slice(0, 6).map((s, i) => `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title || "link " + (i + 1))}</a>`).join(" · ")}</div>` : "") + (m.files?.length ? `<div class="suri-files">${m.files.map(f => f.url ? `<a class="suri-file" href="${esc(f.url)}" target="_blank" rel="noopener" download="${esc(f.name)}">⬇ ${esc(f.name)}</a>` : `<div class="suri-note">📄 ${esc(f.name)} (download expired after 2 days; ask Suri to create it again)</div>`).join("")}${m.files.some(f => f.url) ? `<div class="suri-note">Links work for 24 hours. Ask for changes and Suri will edit this file.</div>` : ""}</div>` : suriDlBar(m, i))}</div></div>`;
 const suriAgo = t => { const d = (Date.now() - t) / 1000; return d < 3600 ? Math.max(1, Math.round(d / 60)) + " min ago" : d < 86400 ? Math.round(d / 3600) + " h ago" : d < 7 * 86400 ? Math.round(d / 86400) + " days ago" : new Date(t).toLocaleDateString("en-IN", { day: "numeric", month: "short" }); };
 function suriStart() {
-  const rec = (SURI.chats || []).slice(0, 6);
-  return `<div class="suri-start"><h3>Hi${me ? " " + esc(firstName(P?.name)) : ""}, what are we working on today?</h3>
-    <p>I'm <b>Suri</b>, your AI consultant for SAP projects: configuration, T-codes, Fiori apps, S/4HANA transformation, Activate deliverables, status reports, decks and documents.</p>
-    ${rec.length ? `<h4 style="margin:10px 0 4px;font-size:13px;color:var(--mut)">Continue a recent chat</h4><div class="suri-recent">${rec.map(c => `<button type="button" onclick="suriOpen('${c.id}')">${esc(c.title)}<small>${suriAgo(c.updated)}</small></button>`).join("")}</div>` : ""}
-    <h4 style="margin:10px 0 4px;font-size:13px;color:var(--mut)">Or try</h4>
-    <div class="suri-chips" style="margin-top:4px">${SURI_EX.map(x => `<button onclick="suriAsk(this.textContent)">${esc(x)}</button>`).join("")}</div></div>`;
+  const md = suriModeOf(SURI.mode);
+  if (md) return `<div class="suri-start"><div class="suri-mh"><span class="suri-mi">${md.icon}</span><div><h3>${esc(md.t)}</h3><p>${esc(md.d)}</p></div><button type="button" class="suri-chg" onclick="suriMode(null)">← All topics</button></div>
+    ${md.id == "career" ? `<div class="suri-note" style="margin:4px 0 8px">Suri uses your Provynk profile and the jobs on Provynk to match you, then searches the web for current openings and hiring signals. Attach your resume or a job description with 📎 for a review.</div>` : ""}
+    <h4 class="suri-h4">Start with</h4>
+    <div class="suri-chips" style="margin-top:4px">${md.tags.map(([l], k) => `<button type="button" onclick="suriTag(${k})">${esc(l)}</button>`).join("")}</div></div>`;
+  const rec = (SURI.chats || []).slice(0, 4);
+  return `<div class="suri-start"><h3>Hi${me ? " " + esc(firstName(P?.name)) : ""}, what do you need today?</h3>
+    <p>Pick a topic and Suri will focus on it. Or just type your question below.</p>
+    <div class="suri-int">${SURI_MODES.map(m => `<button type="button" onclick="suriMode('${m.id}')"><span class="suri-mi">${m.icon}</span><b>${esc(m.t)}</b><small>${esc(m.d)}</small></button>`).join("")}</div>
+    ${rec.length ? `<h4 class="suri-h4">Continue a recent chat</h4><div class="suri-recent">${rec.map(c => `<button type="button" onclick="suriOpen('${c.id}')">${esc(c.title)}<small>${suriAgo(c.updated)}</small></button>`).join("")}</div>` : ""}</div>`;
+}
+const suriPillDraw = () => {
+  const el = $("#suriPill"), md = suriModeOf(SURI.mode), ta = $("#suriQ");
+  if (el) el.innerHTML = md && SURI.msgs.length ? `<span class="suri-pill" title="Suri is focused on this topic">${md.icon} ${esc(md.t)}<button type="button" title="Back to all topics" onclick="suriMode(null)">×</button></span>` : "";
+  if (ta) ta.placeholder = md ? md.ph + " (Enter to send)" : "Ask Suri anything about SAP, or ask for a deck, document or Excel. Attach a screenshot or your template with 📎 (Enter to send)";
+};
+window.suriMode = id => {
+  if (SURI.busy) return;
+  SURI.mode = suriModeOf(id)?.id || null;
+  if (SURI.msgs.length && !SURI.mode) { suriClear(); return; }
+  suriSave(); suriDraw(); suriPillDraw();
+  const ta = $("#suriQ"); if (ta && SURI.mode) ta.focus();
+};
+window.suriTag = k => {
+  const md = suriModeOf(SURI.mode), ta = $("#suriQ"); if (!md || !ta) return;
+  ta.value = md.tags[k][1]; ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+};
+/* Career mode: the user's own profile and the best-matching Provynk jobs go with the question. */
+async function suriCareerCtx() {
+  if (!P) return undefined;
+  const L = (k, v) => v && (!Array.isArray(v) || v.length) ? `${k}: ${Array.isArray(v) ? v.join(", ") : v}` : "";
+  const profile = [L("Headline", P.headline), L("Current role", P.designation || P.role), L("Location", P.location), L("Availability", P.availability),
+    L("Skills", P.skills), L("Niche skills", P.nicheSkills), L("Resume skills", (P.resumeSkills || []).slice(0, 40)), L("Soft skills", P.softSkills),
+    L("Resume ATS score", P.atsScore), L("About", String(P.about || "").slice(0, 1500))].filter(Boolean).join("\n");
+  if (!SURI.pjobs) { try { SURI.pjobs = (await getDocs(query(collection(db, "jobs"), limit(300)))).docs.map(d => ({ id: d.id, ...d.data() })); } catch { SURI.pjobs = []; } }
+  const jobs = SURI.pjobs.map(j => ({ j, m: match(j) ?? 0 })).sort((a, b) => b.m - a.m).slice(0, 15)
+    .map(({ j, m }) => [j.title, j.orgName, j.location, j.exp ? j.exp + "+ yrs" : "", (j.skills || []).slice(0, 10).join(", "), `skill match ${m}%`, `Provynk job id ${j.id}`].filter(Boolean).join(" | "));
+  return { profile, jobs };
 }
 let suriRaf = 0;
 function suriDraw() {
@@ -4525,10 +4582,10 @@ window.suriOpen = async id => {
   if (SURI.busy) { toast("Please wait for Suri to finish."); return; }
   try {
     const d = await suriCall({ action: "get_chat", chatId: id });
-    SURI.chatId = id; SURI.msgs = d.msgs || []; SURI.docs = []; SURI.imgs = []; SURI.make = false;
+    SURI.chatId = id; SURI.msgs = d.msgs || []; SURI.docs = []; SURI.imgs = []; SURI.make = false; SURI.mode = suriModeOf(d.mode)?.id || null;
     const lastFiles = [...SURI.msgs].reverse().find(m => m.files?.length)?.files?.filter(f => f.url && f.key) || [];
     SURI.refs = lastFiles.map(({ key, name }) => ({ key, name }));
-    SURI.side = false; suriSave(); suriDraw(); suriSideDraw(); suriImgDraw(); suriDocDraw(); suriSideToggle(false);
+    SURI.side = false; suriSave(); suriDraw(); suriPillDraw(); suriSideDraw(); suriImgDraw(); suriDocDraw(); suriSideToggle(false);
   } catch (e) { toast(e.message); }
 };
 window.suriDel = async id => {
@@ -4650,10 +4707,11 @@ window.suriAsk = async q => {
   if (ta) ta.value = "";
   SURI.imgs = []; SURI.docs = []; SURI.make = false; suriImgDraw(); suriDocDraw();
   SURI.msgs.push({ role: "user", content: q.slice(0, 12000), nImg: imgs.length || undefined, thumbs: imgs.length ? imgs.map(m => m.thumb) : undefined, att: [...refs, ...docs].map(d => d.name) });
-  SURI.busy = make ? "file" : true; SURI.live = ""; SURI.liveStatus = ""; suriDraw();
+  SURI.busy = make ? "file" : true; SURI.live = ""; SURI.liveStatus = ""; suriDraw(); suriPillDraw();
   try {
+    const context = SURI.mode == "career" ? await suriCareerCtx() : undefined;
     const d = await suriStream({
-      model: SURI.model, chatId: SURI.chatId || undefined,
+      model: SURI.model, chatId: SURI.chatId || undefined, mode: SURI.mode || undefined, context,
       messages: SURI.msgs.slice(-20).map(({ role, content, nImg, files }, i, a) => ({ role, content: (nImg && i < a.length - 1 ? `[I attached ${nImg} image(s) with this earlier message.]\n` : "") + (files?.length ? `[Files you created for me: ${files.map(f => f.name).join(", ")}]\n` : "") + content })),
       images: imgs.map(({ media_type, data }) => ({ media_type, data })),
       ...(make ? { make: true, files: [...refs, ...docs].map(({ key, name }) => ({ key, name })) } : {})
@@ -4682,13 +4740,13 @@ window.suriAsk = async q => {
 };
 window.suriClear = () => {
   if (SURI.busy) { toast("Please wait for Suri to finish."); return; }
-  SURI.msgs = []; SURI.refs = []; SURI.docs = []; SURI.imgs = []; SURI.make = false; SURI.chatId = null;
-  suriSave(); suriDraw(); suriDocDraw(); suriImgDraw(); suriSideDraw(); suriSideToggle(false);
+  SURI.msgs = []; SURI.refs = []; SURI.docs = []; SURI.imgs = []; SURI.make = false; SURI.chatId = null; SURI.mode = null;
+  suriSave(); suriDraw(); suriPillDraw(); suriDocDraw(); suriImgDraw(); suriSideDraw(); suriSideToggle(false);
   const ta = $("#suriQ"); if (ta) { ta.value = ""; ta.focus(); }
 };
 V.suri = () => {
   setTimeout(async () => {
-    suriDraw();
+    suriDraw(); suriPillDraw();
     const ta = $("#suriQ");
     if (ta) {
       ta.onkeydown = e => { if (e.key == "Enter" && !e.shiftKey) { e.preventDefault(); suriAsk(); } };
@@ -4706,7 +4764,7 @@ V.suri = () => {
     <div class="suri-wrap">
     <aside class="suri-side${SURI.side ? " open" : ""}" id="suriSide"><button type="button" class="suri-new" onclick="suriClear()">＋ New chat</button><h4>Your chats</h4><div id="suriList"></div></aside>
     <div class="suri-main">
-    <div class="suri-top"><button type="button" class="suri-new" onclick="suriClear()">＋ New chat</button><button type="button" class="suri-side-t" onclick="suriSideToggle()">☰ Chats</button>
+    <div class="suri-top"><button type="button" class="suri-new" onclick="suriClear()">＋ New chat</button><button type="button" class="suri-side-t" onclick="suriSideToggle()">☰ Chats</button><span id="suriPill"></span>
       <div class="suri-mdl" role="group" aria-label="Model"><button type="button" data-m="sonnet" class="${SURI.model == "sonnet" ? "on" : ""}" onclick="suriSetModel('sonnet')" title="Quick: faster answers for everyday questions">⚡ Quick</button><button type="button" data-m="opus" class="${SURI.model == "opus" ? "on" : ""}" onclick="suriSetModel('opus')" title="Expert: our best answers and documents, a little slower">★ Expert</button></div></div>
     <div class="suri-box" id="suriBox"></div>
     <div class="suri-imgs" id="suriImgs" style="display:none"></div>
